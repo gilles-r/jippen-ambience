@@ -105,6 +105,31 @@ p { margin: 0; }
 }
 @media (hover: none) { .foot span:nth-child(-n+2) { display: none; } }
 
+/* ───────────── Scenes ───────────── */
+.scenes { padding-top: 24px; }
+.scenes .divider { margin-bottom: 12px; }
+.scene-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.scene-own, .scene-confirm, .scene-form, .scene-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.scene-actions { margin-left: 6px; gap: 6px; }
+.scene-confirm .label { margin-right: 4px; color: var(--text); }
+.chip {
+  font: inherit; font-size: 11px; line-height: 1.4; padding: 5px 10px; cursor: pointer;
+  border: 1px solid var(--line); color: var(--text); background: none; letter-spacing: 0.03em;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip-own::before { content: '◇ '; color: var(--accent); }
+.chip-own[aria-pressed='true']::before { color: inherit; }
+.chip-dashed { border-style: dashed; color: var(--dim); }
+.chip-dashed:hover { color: var(--text); }
+.chip-accent { border-color: var(--accent); color: var(--accent); }
+.chip-accent:hover { background: var(--accent); color: var(--on-accent); }
+.chip-icon { padding-inline: 8px; color: var(--dim); }
+.scene-input {
+  font: inherit; font-size: 12px; padding: 4px 8px; width: 16ch;
+  background: var(--well); color: var(--text); border: 1px solid var(--accent);
+}
+
 /* ───────────── Deck ───────────── */
 .deck { flex: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding-top: 28px; }
 .board { flex: 1; display: flex; flex-wrap: wrap; gap: 32px; min-width: 0; }

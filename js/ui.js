@@ -113,9 +113,9 @@
       clearTimeout(showing);
       showing = setTimeout(() => { showing = null; render(); }, 900);
     }
-    function set(nv) {
+    function set(nv, quiet) {
       nv = clamp01(nv);
-      flash();
+      if (!quiet) flash();
       if (nv !== v) { v = nv; onInput(v); }
       render();
     }
@@ -164,13 +164,14 @@
     });
     fader.el.id = 'fader-' + id;
     // Strips without a knob keep the empty slot, so all faders line up.
+    let knobCtl = null;
     if (knob) {
-      strip.querySelector('.strip-knob').append(
-        createKnob({ label: knob.label, value: knobValue, initial: knob.value, onInput: onKnob }).el);
+      knobCtl = createKnob({ label: knob.label, value: knobValue, initial: knob.value, onInput: onKnob });
+      strip.querySelector('.strip-knob').append(knobCtl.el);
     }
     strip.append(fader.el);
     show(value);
-    return { strip, fader };
+    return { strip, fader, knob: knobCtl };
   }
 
   /* ── Build ─────────────────────────────────────────────── */
@@ -184,6 +185,17 @@
   // Touching a fader while stopped starts playback: the mixer should just respond.
   const ensurePlaying = () => { if (!A.isPlaying()) A.play().catch(showError); };
 
+  // Scenes (scenes.js) need to know when the user changes the mix by hand.
+  const controls = {};               // id -> { fader, knob, def }
+  const changeListeners = new Set();
+  let applying = false;              // true while a scene glides the controls
+  let glide = null;                  // running scene glide (requestAnimationFrame id)
+  const userChanged = () => {
+    if (applying) return;
+    cancelAnimationFrame(glide);     // grabbing a control stops a running glide
+    for (const fn of changeListeners) fn();
+  };
+
   for (const [name, list] of groups) {
     const group = document.createElement('div');
     group.className = 'group';
@@ -196,7 +208,7 @@
       const knobValue = s.knob ? (state.params[s.id] ?? s.knob.value) : 0;
       if (s.knob) ch.setParam(s.knob.name, knobValue);
       ch.setLevel(value);
-      const { strip } = createStrip({
+      const { strip, fader, knob } = createStrip({
         ...s,
         value,
         knobValue,
@@ -204,18 +216,56 @@
           state.params[s.id] = v;
           ch.setParam(s.knob.name, v);
           save();
+          userChanged();
         },
         onInput: (v) => {
           state.levels[s.id] = v;
           A.channel(s.id).setLevel(v);
           save();
+          userChanged();
           if (v > 0) ensurePlaying();
         },
       });
+      controls[s.id] = { fader, knob, def: s };
       strips.append(strip);
     }
     board.append(group);
   }
+
+  /* ── Mix API for scenes ─────────────────────────────────
+     A mix = { levels: { id: 0..1 }, params: { id: 0..1 } } (master volume not included). */
+  A.ui = {
+    getMix() {
+      const mix = { levels: {}, params: {} };
+      for (const [id, c] of Object.entries(controls)) {
+        const lv = c.fader.get();
+        if (lv > 0) mix.levels[id] = lv;
+        if (c.knob) mix.params[id] = c.knob.get();
+      }
+      return mix;
+    },
+    // Glide every fader and knob to the mix (sounds not in it go to 0, knobs not in it to default).
+    applyMix(mix, ms = 1500) {
+      cancelAnimationFrame(glide);
+      const moves = [];
+      for (const [id, c] of Object.entries(controls)) {
+        moves.push([c.fader, c.fader.get(), mix.levels[id] ?? 0]);
+        if (c.knob) moves.push([c.knob, c.knob.get(), mix.params?.[id] ?? c.def.knob.value]);
+      }
+      const t0 = performance.now();
+      const step = (now) => {
+        const x = Math.min(1, (now - t0) / ms);
+        const k = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;   // ease in-out
+        applying = true;
+        for (const [ctl, from, to] of moves) ctl.set(from + (to - from) * k, true);
+        applying = false;
+        if (x < 1) glide = requestAnimationFrame(step);
+      };
+      glide = requestAnimationFrame(step);
+    },
+    onUserChange: (fn) => changeListeners.add(fn),
+    ensurePlaying,
+  };
 
   A.setMaster(state.master);
   const { strip: masterStrip } = createStrip({

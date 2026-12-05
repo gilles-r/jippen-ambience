@@ -30,6 +30,8 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 - Faders: drag or tap; **↑/↓** = 1 step, **PgUp/PgDn** = 10, **Home/End** = 0 / 100.
 - Knobs (one detail setting per sound, e.g. rain intensity): drag up/down, mouse wheel or the same keys; double-click resets.
 - Moving a fader while stopped starts playback. The last mix, knobs included, is remembered.
+- **Scenes**: click one to glide the mixer there (master volume stays). **+ Save mix** stores your own (same name overwrites); **Manage** to rename or delete.
+- **◐** in the header switches light/dark (otherwise follows the system).
 
 ## Structure
 
@@ -38,7 +40,8 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 | `js/engine.js` | AudioContext, master + soft limiter, one channel per sound (only runs while its fader is above 0) |
 | `js/dsp.js` | Shared DSP for the worklets: pink/brown noise, biquad and one-pole filters, slow random drift, Poisson timing |
 | `js/sounds/*.js` | One file per sound: an AudioWorklet processor + `registerWorkletSound(...)`. Its `knob` (name, label, default) becomes the strip's detail knob |
-| `js/ui.js` | Mixer strips, faders, keyboard, saved mix |
+| `js/ui.js` | Mixer strips, faders, knobs, keyboard, saved mix, theme toggle, mix API for scenes |
+| `js/scenes.js` | Built-in and own scenes (localStorage) |
 | `css/style.css` | Control-deck theme (dark/light follows the OS) |
 | `fonts/` | Martian Mono (SIL Open Font License, see `OFL.txt`) |
 
