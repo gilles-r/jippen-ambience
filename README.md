@@ -41,4 +41,3 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 | `css/style.css` | Control-deck theme (dark/light follows the OS) |
 | `fonts/` | Martian Mono (SIL Open Font License, see `OFL.txt`) |
 
-Requirements and backlog: [requirements.md](requirements.md).
