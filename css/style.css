@@ -81,11 +81,16 @@ p { margin: 0; }
 .brand span { font-weight: 400; letter-spacing: 0.14em; color: var(--dim); font-stretch: 87.5%; }
 .top .label { display: flex; align-items: center; gap: 8px; }
 
-.theme-toggle {
+.head-btn {
   font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
   background: none; color: var(--dim); border: 1px solid var(--line); padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
 }
-.theme-toggle:hover { color: var(--text); border-color: var(--text); }
+.head-btn:hover { color: var(--text); border-color: var(--text); }
+.sleep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sleep-options { display: inline-flex; gap: 4px; }
+.sleep-options[hidden] { display: none; }
+.sleep-btn[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
 .is-playing .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }

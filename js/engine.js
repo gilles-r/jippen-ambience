@@ -24,6 +24,7 @@
   let ctx = null;
   let master = null;
   let limiter = null;
+  let sleepGain = null;        // sleep timer fade, between master and limiter
   let mediaEl = null;          // the <audio> element phones see as "the player" (null in direct mode)
   let workletsReady = null;
   let ready = false;           // worklets loaded: channels may start
@@ -88,7 +89,8 @@
 
     master = ctx.createGain();
     master.gain.value = 0;
-    master.connect(limiter);
+    sleepGain = ctx.createGain();
+    master.connect(sleepGain).connect(limiter);
 
     if (A.outputMode === 'stream' && ctx.createMediaStreamDestination) {
       const dest = ctx.createMediaStreamDestination();
@@ -312,6 +314,7 @@
 
   A.stop = async () => {
     if (!ctx || state === 'standby') return;
+    if (sleepSrc) cancelSleep();          // stopping by hand cancels the sleep timer
     setState('standby');
     fadeTo(0, FADE / 4);
     await new Promise((r) => setTimeout(r, FADE * 1000));
@@ -322,6 +325,70 @@
 
   A.toggle = () => (state === 'playing' ? A.stop() : A.play());
 
+  /* ── Sleep timer ─────────────────────────────────────────
+     Scheduled on the audio clock, not with JS timers: a locked phone throttles timers, but
+     the audio keeps its own time. The fade (last minute) is an automation on sleepGain; the
+     end is signalled by a silent ConstantSource whose 'ended' event stops playback.
+     While the system has paused the audio, the audio clock (and so the countdown) pauses too. */
+  let sleepSrc = null;
+  let sleepEnd = null;
+  const sleepListeners = new Set();
+  const emitSleep = () => { for (const fn of sleepListeners) fn(A.sleepRemaining()); };
+  A.onSleepChange = (fn) => sleepListeners.add(fn);
+  A.sleepRemaining = () => (sleepEnd === null || !ctx ? null : Math.max(0, sleepEnd - ctx.currentTime));
+
+  function cancelSleep() {
+    if (sleepSrc) {
+      const src = sleepSrc;
+      sleepSrc = null;
+      src.onended = null;
+      try { src.stop(); } catch { /* already stopped */ }
+    }
+    sleepEnd = null;
+    if (sleepGain) {
+      const g = sleepGain.gain, now = ctx.currentTime;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now); else g.cancelScheduledValues(now);
+      g.setTargetAtTime(1, now, 0.3);    // cancelled mid-fade: come back up gently
+    }
+    emitSleep();
+  }
+
+  // minutes: number (fractions allowed), or 0/null to cancel. Only while playing.
+  A.sleep = (minutes) => {
+    if (!ctx || state === 'standby') return;
+    cancelSleep();
+    if (!minutes) return;
+    const now = ctx.currentTime;
+    const end = now + minutes * 60;
+    const fade = Math.min(60, minutes * 15);
+    const g = sleepGain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(1, now);
+    g.setValueAtTime(1, end - fade);
+    g.exponentialRampToValueAtTime(0.001, end);   // exponential sounds like an even fade
+    g.setValueAtTime(0, end);
+
+    const src = ctx.createConstantSource();
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    src.connect(mute).connect(ctx.destination);  // connected, so the audio thread runs it
+    src.onended = async () => {
+      if (sleepSrc !== src) return;
+      sleepSrc = null;
+      sleepEnd = null;
+      mute.disconnect();
+      emitSleep();
+      await A.stop();
+      sleepGain.gain.cancelScheduledValues(0);
+      sleepGain.gain.value = 1;                  // ready for next time (context is suspended now)
+    };
+    src.start(now);
+    src.stop(end);
+    sleepSrc = src;
+    sleepEnd = end;
+    emitSleep();
+  };
+
   // For tests and debugging in the console.
-  A._debug = { get ctx() { return ctx; }, get mediaEl() { return mediaEl; } };
+  A._debug = { get ctx() { return ctx; }, get mediaEl() { return mediaEl; }, get sleepGain() { return sleepGain; } };
 })();

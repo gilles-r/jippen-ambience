@@ -292,6 +292,64 @@
   });
   syncTheme();
 
+  /* ── Sleep timer ───────────────────────────────────────── */
+  const sleepBox = document.getElementById('sleep');
+  const sleepBtn = sleepBox.querySelector('.sleep-btn');
+  const sleepOpts = sleepBox.querySelector('.sleep-options');
+  const SLEEP_MINUTES = [15, 30, 60, 90];
+  const clock = (sec) => {
+    sec = Math.ceil(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+  };
+  function openSleep(open) {
+    sleepOpts.hidden = !open;
+    sleepBtn.setAttribute('aria-expanded', String(open));
+  }
+  function renderSleepOptions() {
+    const on = A.sleepRemaining() !== null;
+    sleepOpts.replaceChildren(...SLEEP_MINUTES.map((m) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = m + ' min';
+      b.addEventListener('click', async () => {
+        openSleep(false);
+        try { if (!A.isPlaying()) await A.play(); } catch (err) { showError(err); return; }
+        A.sleep(m);
+      });
+      return b;
+    }));
+    if (on) {
+      const off = document.createElement('button');
+      off.type = 'button';
+      off.className = 'chip chip-accent';
+      off.textContent = 'Off';
+      off.addEventListener('click', () => { openSleep(false); A.sleep(0); });
+      sleepOpts.append(off);
+    }
+  }
+  function showSleep(rem) {
+    const on = rem !== null;
+    sleepBtn.textContent = on ? '◔ ' + clock(rem) : '◔ Sleep';
+    sleepBtn.setAttribute('aria-pressed', String(on));
+    sleepBtn.setAttribute('aria-label', on ? 'Sleep timer: ' + clock(rem) + ' left. Change' : 'Sleep timer');
+  }
+  let sleepTick = null;
+  A.onSleepChange((rem) => {
+    clearInterval(sleepTick);
+    if (rem !== null) sleepTick = setInterval(() => showSleep(A.sleepRemaining()), 1000);
+    showSleep(rem);
+  });
+  sleepBtn.addEventListener('click', () => {
+    const open = sleepOpts.hidden;
+    if (open) renderSleepOptions();
+    openSleep(open);
+  });
+  document.addEventListener('click', (e) => { if (!sleepBox.contains(e.target)) openSleep(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openSleep(false); });
+  showSleep(null);
+
   /* ── Transport ─────────────────────────────────────────── */
   const power = document.getElementById('power');
   const status = document.getElementById('status');
