@@ -193,7 +193,7 @@ class CarsProcessor extends AmbientProcessor {
   }
   newCar() {
     return {
-      v: rr(14, 25),                                  // 50 .. 90 km/h
+      v: rr(21, 32),                                  // 75 .. 115 km/h
       d0: rr(10, 45),                                 // distance from the road
       x: -CAR_SPAN, dir: Math.random() < 0.5 ? 1 : -1,
       level: rr(1.7, 2.8), g: 0,
@@ -256,5 +256,5 @@ registerProcessor('cars', CarsProcessor);
   A.registerWorkletSound({ id: 'owl', label: 'Owl', group: 'Night', processor: 'owl',
     knob: { name: 'amount', label: 'Activity', value: 0.5 }, connect: withSpace(0.7, 0.6) });
   A.registerWorkletSound({ id: 'cars', label: 'Cars', group: 'Night', processor: 'cars',
-    knob: { name: 'amount', label: 'Frequency', value: 0.5 }, connect: withSpace(0.85, 0.3) });
+    knob: { name: 'amount', label: 'Frequency', value: 0.5 }, connect: withSpace(0.75, 0.6) });
 })();
