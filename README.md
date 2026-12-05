@@ -12,9 +12,7 @@ python -m http.server 8000
 
 and open http://localhost:8000.
 
-## Testing on a phone
-
-Phones only allow AudioWorklet over **HTTPS** (or `localhost`), so `http://<pc-ip>:8000` does not work. Host it somewhere with HTTPS first.
+## Background playback test modes
 
 Output mode for background playback, chosen with a URL parameter (the footer then shows it):
 
@@ -24,9 +22,18 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 | `?out=stream` | The whole mix plays through an `<audio>` element |
 | `?out=direct` | Web Audio only (no background tricks), for comparison |
 
-## Offline / install
+## Install on your phone
 
-Served over http(s), the app installs as an app (browser menu → Install / Add to Home Screen) and works offline: `sw.js` caches every file on the first visit and refreshes them in the background. When adding or renaming files, add them to `FILES` in `sw.js`; when removing or renaming, also bump `CACHE`.
+Live at **https://gilles-r.github.io/jippen-ambience/** (GitHub Pages). Installed, it gets its own icon, opens full screen and works offline.
+
+- **Android (Chrome):** open the address, tap **⋮** → **Install app** (or **Add to Home screen**).
+- **iPhone (Safari):** open the address, tap **Share** → **Add to Home Screen**.
+
+Open it once with internet so everything is stored. When a new version is published, the app shows **"New version available — tap to reload"** (if not, close it fully and open it again).
+
+## Releasing
+
+Commit and push `main`; GitHub Pages updates within a minute or two. **With every release, change `CACHE` in `sw.js`** (for example `jippen-ambience-1.2.0`), or installed apps keep the old version. New files must also be added to `FILES` in `sw.js`.
 
 ## Controls
 
@@ -49,6 +56,6 @@ Served over http(s), the app installs as an app (browser menu → Install / Add 
 | `js/ui.js` | Mixer strips, faders, knobs, keyboard, saved mix, theme toggle, mix API for scenes |
 | `js/scenes.js` | Built-in and own scenes (localStorage) |
 | `css/style.css` | Control-deck theme (dark/light follows the OS) |
-| `sw.js`, `manifest.webmanifest` | Offline cache and install info |
+| `sw.js`, `manifest.webmanifest`, `js/pwa.js` | Offline cache, install info, "new version" bar |
 | `fonts/` | Martian Mono (SIL Open Font License, see `OFL.txt`) |
 

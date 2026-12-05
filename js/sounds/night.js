@@ -1,0 +1,203 @@
+/* Jippen Ambience · night: crickets, frogs, owl
+   Crickets  several crickets, each chirping a few quick high pulses at its own pitch and
+             pace, plus a faint distant trill. Knob: density (how many).
+   Frogs     croaks: a buzzy pulse train through two resonances, at each frog's own pitch;
+             some frogs are small "peepers" with a rising whistle. Knob: density.
+   Owl       soft low hoots ("hoo ... hoo-hoo-hoo") from one or two owls, now and then.
+             Knob: activity (how often). Night reverb on frogs and owl. */
+(function () {
+  'use strict';
+  const A = window.Ambience;
+
+  A.addWorklet(`
+class CricketsProcessor extends AmbientProcessor {
+  static get parameterDescriptors() {
+    return [{ name: 'amount', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
+  }
+  constructor() {
+    super();
+    this.crickets = [];
+    for (let i = 0; i < 9; i++) {
+      const dist = Math.random();
+      const [gl, gr] = panGains(rr(0.05, 0.95));
+      this.crickets.push({
+        f: rr(4200, 5400), ph: 0, t: Math.random() * 2,
+        period: rr(0.45, 0.9),            // one chirp per period
+        pulses: 2 + Math.floor(Math.random() * 3), pulse: rr(0.012, 0.02), gap: rr(0.012, 0.02),
+        gain: 0.45 * (1 - 0.7 * dist), gl, gr,
+      });
+    }
+    this.trill = { ph: 0, am: 0, f: rr(2600, 3000) };
+    this.fade = new Drift(3, 9);
+  }
+  process(inputs, outputs, params) {
+    const L = outputs[0][0], R = outputs[0][1];
+    const a = params.amount[0];
+    const active = 2 + Math.round(7 * a);
+    const trillGain = 0.05 + 0.08 * a * this.fade.tick();
+    L.fill(0); R.fill(0);
+    const tr = this.trill;
+    for (let n = 0; n < L.length; n++) {
+      tr.ph += TAU * tr.f / SR; tr.am += TAU * 38 / SR;     // distant trill: 38 pulses/s
+      const s = Math.sin(tr.ph) * Math.pow(Math.max(0, Math.sin(tr.am)), 2) * trillGain;
+      L[n] = s * 0.8; R[n] = s * 0.6;
+    }
+    for (let c = 0; c < active; c++) {
+      const k = this.crickets[c];
+      const step = k.pulse + k.gap;
+      for (let n = 0; n < L.length; n++) {
+        k.t += 1 / SR;
+        if (k.t >= k.period) k.t -= k.period;
+        const idx = Math.floor(k.t / step);
+        if (idx >= k.pulses) continue;
+        const x = (k.t - idx * step) / k.pulse;
+        if (x >= 1) continue;
+        k.ph += TAU * k.f / SR;
+        const env = Math.sin(Math.PI * x);
+        const s = Math.sin(k.ph) * env * env * k.gain;
+        L[n] += s * k.gl; R[n] += s * k.gr;
+      }
+    }
+    return this.alive;
+  }
+}
+registerProcessor('crickets', CricketsProcessor);
+
+class FrogsProcessor extends AmbientProcessor {
+  static get parameterDescriptors() {
+    return [{ name: 'amount', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
+  }
+  constructor() {
+    super();
+    this.frogs = [];
+    for (let i = 0; i < 6; i++) this.frogs.push(this.newFrog(rr(0.3, 4)));
+  }
+  newFrog(wait) {
+    const peeper = Math.random() < 0.3;
+    const dist = Math.random();
+    const pitch = rr(0.8, 1.25);
+    const [gl, gr] = panGains(rr(0.1, 0.9));
+    return {
+      peeper, wait, on: false, t: 0, dur: 0, ph: 0, pulsePh: 0,
+      rate: rr(18, 32), pitch,
+      f1: new Biquad('bp', 420 * pitch, 7), f2: new Biquad('bp', 1100 * pitch, 6),
+      lp: new OnePole(6000 - 3500 * dist),
+      gain: (peeper ? 0.28 : 0.55) * (1 - 0.6 * dist), gl, gr,
+    };
+  }
+  process(inputs, outputs, params) {
+    const L = outputs[0][0], R = outputs[0][1];
+    const a = params.amount[0];
+    const active = 2 + Math.round(4 * a);
+    L.fill(0); R.fill(0);
+    for (let i = 0; i < this.frogs.length; i++) {
+      const f = this.frogs[i];
+      if (!f.on) {
+        if (i >= active) continue;
+        f.wait -= BLOCK_DT;
+        if (f.wait > 0) continue;
+        f.on = true; f.t = 0;
+        f.dur = f.peeper ? rr(0.08, 0.14) : rr(0.18, 0.55);
+      }
+      for (let n = 0; n < L.length; n++) {
+        f.t += 1 / SR;
+        const x = f.t / f.dur;
+        if (x >= 1) break;
+        const env = Math.sin(Math.PI * Math.min(1, x * 1.3)) * (1 - x * 0.3);
+        let s;
+        if (f.peeper) {
+          // rising whistle, 2.4 -> 3.1 kHz
+          f.ph += TAU * (2400 + 700 * x) * f.pitch / SR;
+          s = Math.sin(f.ph) * env;
+        } else {
+          // buzzy croak: a pulse train through two resonances
+          f.pulsePh += f.rate / SR;
+          let imp = 0;
+          if (f.pulsePh >= 1) { f.pulsePh -= 1; imp = 1; }
+          s = (f.f1.run(imp) + f.f2.run(imp) * 0.6) * env * 110;
+        }
+        s = f.lp.run(s) * f.gain;
+        L[n] += s * f.gl; R[n] += s * f.gr;
+      }
+      if (f.t >= f.dur) {
+        f.on = false;
+        // frogs croak in bouts: often again soon, sometimes a long pause
+        const rest = Math.random() < 0.6 ? rr(0.25, 0.9) : rr(2, 7) * (1.6 - a);
+        if (Math.random() < 0.05) this.frogs[i] = this.newFrog(rest);
+        else f.wait = rest;
+      }
+    }
+    return this.alive;
+  }
+}
+registerProcessor('frogs', FrogsProcessor);
+
+class OwlProcessor extends AmbientProcessor {
+  static get parameterDescriptors() {
+    return [{ name: 'amount', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
+  }
+  constructor() {
+    super();
+    this.owls = [0, 1].map((i) => {
+      const [gl, gr] = panGains(i ? rr(0.6, 0.9) : rr(0.1, 0.4));
+      return { notes: null, t: 0, idx: 0, ph: 0, wait: i ? rr(8, 20) : rr(1.5, 4),
+        f: i ? rr(330, 380) : rr(390, 440), gain: i ? 0.17 : 0.3, lp: new OnePole(i ? 1200 : 2500), gl, gr };
+    });
+  }
+  song(o) {
+    // "hoo ..... hoo-hoo-hoo" (the tail is sometimes left out)
+    const notes = [[0, rr(0.45, 0.6), 1]];
+    let t = rr(1.2, 1.8);
+    if (Math.random() < 0.75) {
+      const n = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) { const d = rr(0.18, 0.26); notes.push([t, d, 0.8]); t += d + rr(0.1, 0.16); }
+    }
+    return notes;
+  }
+  process(inputs, outputs, params) {
+    const L = outputs[0][0], R = outputs[0][1];
+    const a = params.amount[0];
+    L.fill(0); R.fill(0);
+    for (const o of this.owls) {
+      if (!o.notes) {
+        o.wait -= BLOCK_DT;
+        if (o.wait > 0) continue;
+        o.notes = this.song(o); o.t = 0; o.idx = 0;
+      }
+      for (let n = 0; n < L.length; n++) {
+        o.t += 1 / SR;
+        let note = o.notes[o.idx];
+        while (note && o.t > note[0] + note[1]) note = o.notes[++o.idx];
+        if (!note) break;
+        if (o.t < note[0]) { o.lp.run(0); continue; }
+        const x = (o.t - note[0]) / note[1];
+        const f = o.f * (1 + 0.06 * Math.sin(Math.PI * x));          // slight rise and fall
+        o.ph += TAU * f / SR;
+        const env = Math.min(1, x / 0.12) * Math.min(1, (1 - x) / 0.35);
+        const s = o.lp.run((Math.sin(o.ph) + 0.15 * Math.sin(2 * o.ph)) * env * env * note[2] * o.gain);
+        L[n] += s * o.gl; R[n] += s * o.gr;
+      }
+      if (o.idx >= o.notes.length) { o.notes = null; o.wait = rr(10, 35) * (1.6 - 1.2 * a); }
+    }
+    return this.alive;
+  }
+}
+registerProcessor('owl', OwlProcessor);
+`);
+
+  // Night air: frogs and owls get some reverb.
+  const withSpace = (dryGain, wetGain) => (ctx, node, out) => {
+    const dry = ctx.createGain(), wet = ctx.createGain(), space = A.space(ctx);
+    dry.gain.value = dryGain; wet.gain.value = wetGain;
+    node.connect(dry).connect(out);
+    node.connect(space).connect(wet).connect(out);
+    return { stop() { dry.disconnect(); space.disconnect(); wet.disconnect(); } };
+  };
+
+  A.registerWorkletSound({ id: 'crickets', label: 'Crickets', group: 'Night', processor: 'crickets',
+    knob: { name: 'amount', label: 'Density', value: 0.5 } });
+  A.registerWorkletSound({ id: 'frogs', label: 'Frogs', group: 'Night', processor: 'frogs',
+    knob: { name: 'amount', label: 'Density', value: 0.5 }, connect: withSpace(0.85, 0.35) });
+  A.registerWorkletSound({ id: 'owl', label: 'Owl', group: 'Night', processor: 'owl',
+    knob: { name: 'amount', label: 'Activity', value: 0.5 }, connect: withSpace(0.7, 0.6) });
+})();

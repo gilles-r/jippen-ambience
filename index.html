@@ -52,6 +52,8 @@
     </div>
   </main>
 
+  <button type="button" id="update-bar" class="update-bar" hidden>New version available — tap to reload</button>
+
   <footer class="foot wrap label">
     <span>Space: start / stop</span>
     <span>Arrows: fine-tune a fader</span>
@@ -68,14 +70,12 @@
   <script src="js/sounds/river.js"></script>
   <script src="js/sounds/waves.js"></script>
   <script src="js/sounds/fire.js"></script>
+  <script src="js/sounds/night.js"></script>
+  <script src="js/sounds/indoor.js"></script>
+  <script src="js/sounds/scifi.js"></script>
   <script src="js/sounds/noise.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/scenes.js"></script>
-  <script>
-    // Offline + installable. Service workers need http(s): opening the file directly skips this.
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker:', err));
-    }
-  </script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

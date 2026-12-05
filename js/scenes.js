@@ -20,6 +20,14 @@
       params: { fire: 0.6, river: 0.5, wind: 0.3 } },
     { id: 'focus', name: 'Deep focus', levels: { brown: 0.55, rain: 0.3 },
       params: { brown: 1, rain: 0.25 } },
+    { id: 'summer-night', name: 'Summer night', levels: { crickets: 0.55, frogs: 0.45, owl: 0.5, wind: 0.15 },
+      params: { crickets: 0.6, frogs: 0.5, owl: 0.4, wind: 0.2 } },
+    { id: 'night-train', name: 'Night train', levels: { train: 0.6, window: 0.4 },
+      params: { train: 0.5, window: 0.35 } },
+    { id: 'starship', name: 'Starship', levels: { shiphum: 0.6, reactor: 0.35, static: 0.15, drone: 0.3 },
+      params: { shiphum: 0.4, reactor: 0.3, static: 0.3, drone: 0.35 } },
+    { id: 'meditation', name: 'Meditation', levels: { bowl: 0.6, drone: 0.35, chimes: 0.2, river: 0.2 },
+      params: { bowl: 0.5, drone: 0.25, chimes: 0.5, river: 0.3 } },
   ];
 
   const saved = load();

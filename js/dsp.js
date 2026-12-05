@@ -88,6 +88,9 @@ class Drift {
   }
 }
 
+// The usual single detail knob, as an AudioParam.
+const AMOUNT_PARAM = [{ name: 'amount', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
+
 // Base class: every processor stops cleanly when the engine sends 'stop'.
 class AmbientProcessor extends AudioWorkletProcessor {
   constructor() {
