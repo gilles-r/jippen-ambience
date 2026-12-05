@@ -1,14 +1,15 @@
 /* Jippen Ambience · mixer UI
    Builds one strip per registered sound, grouped, plus the master strip.
    Faders: drag or tap (mouse/touch/pen), arrows = 1 step, PgUp/PgDn = 10, Home/End.
-   The last mix is saved in localStorage (no autoplay on load: browsers block it anyway). */
+   Knobs (one detail setting per sound): drag up/down, wheel, same keys; double-click = default.
+   The last mix (levels + knobs) is saved in localStorage (no autoplay on load: browsers block it anyway). */
 (function () {
   'use strict';
   const A = window.Ambience;
   const STORE = 'jippen-ambience:v1';
 
   const saved = load();
-  const state = { master: saved.master ?? 0.8, levels: saved.levels || {} };
+  const state = { master: saved.master ?? 0.8, levels: saved.levels || {}, params: saved.params || {} };
 
   function load() {
     try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
@@ -22,6 +23,19 @@
   }
 
   const pct = (v) => Math.round(v * 100);
+
+  // Shared by faders and knobs: arrows = 1 step, PgUp/PgDn = 10, Home/End = min/max.
+  function bindKeys(el, get, set) {
+    el.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.1, PageDown: -0.1 }[e.key];
+      if (step !== undefined) set(get() + step);
+      else if (e.key === 'Home') set(0);
+      else if (e.key === 'End') set(1);
+      else return;
+      e.preventDefault();
+    });
+  }
+  const clamp01 = (v) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
 
   /* ── Fader ─────────────────────────────────────────────── */
   function createFader({ label, value, onInput }) {
@@ -70,21 +84,67 @@
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
 
-    el.addEventListener('keydown', (e) => {
-      const step = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.1, PageDown: -0.1 }[e.key];
-      if (step !== undefined) set(v + step);
-      else if (e.key === 'Home') set(0);
-      else if (e.key === 'End') set(1);
-      else return;
-      e.preventDefault();
-    });
+    bindKeys(el, () => v, set);
 
     render();
     return { el, set, get: () => v };
   }
 
+  /* ── Knob ──────────────────────────────────────────────── */
+  // 270° sweep. Drag up/right = more (150 px = full range), wheel, keys; double-click = default.
+  function createKnob({ label, value, initial, onInput }) {
+    const wrap = document.createElement('div');
+    wrap.className = 'knob-wrap';
+    wrap.innerHTML = '<div class="knob" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><div class="knob-cap"></div></div><span class="knob-label"></span>';
+    const el = wrap.querySelector('.knob');
+    const text = wrap.querySelector('.knob-label');
+    el.setAttribute('aria-label', label);
+
+    let v = value;
+    let showing = null;
+    function render() {
+      el.style.setProperty('--v', v);
+      el.setAttribute('aria-valuenow', pct(v));
+      el.setAttribute('aria-valuetext', label + ' ' + pct(v) + '%');
+      text.textContent = showing ? String(pct(v)) : label;
+    }
+    // While turning, the label shows the number; it returns to the name shortly after.
+    function flash() {
+      clearTimeout(showing);
+      showing = setTimeout(() => { showing = null; render(); }, 900);
+    }
+    function set(nv) {
+      nv = clamp01(nv);
+      flash();
+      if (nv !== v) { v = nv; onInput(v); }
+      render();
+    }
+
+    let start = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      el.focus({ preventScroll: true });
+      start = { x: e.clientX, y: e.clientY, v };
+      wrap.classList.add('is-dragging');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!start || !el.hasPointerCapture(e.pointerId)) return;
+      set(start.v + ((start.y - e.clientY) + (e.clientX - start.x)) / 150);
+    });
+    const end = () => { start = null; wrap.classList.remove('is-dragging'); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('dblclick', () => set(initial));
+    el.addEventListener('wheel', (e) => { e.preventDefault(); set(v - Math.sign(e.deltaY) * 0.05); }, { passive: false });
+    bindKeys(el, () => v, set);
+
+    render();
+    return { el: wrap, set, get: () => v };
+  }
+
   /* ── Strip ─────────────────────────────────────────────── */
-  function createStrip({ id, label, hint, value, onInput, master }) {
+  function createStrip({ id, label, hint, value, onInput, master, knob, knobValue, onKnob }) {
     const strip = document.createElement('section');
     strip.className = 'strip frame' + (master ? ' strip-master' : '');
     strip.innerHTML = `
@@ -92,6 +152,7 @@
         <h3 class="strip-name"></h3>
         <p class="strip-hint dim"></p>
       </header>
+      <div class="strip-knob"></div>
       <output class="strip-value" aria-hidden="true"></output>`;
     strip.querySelector('.strip-name').textContent = label;
     strip.querySelector('.strip-hint').textContent = hint || '';
@@ -104,6 +165,11 @@
       onInput: (v) => { show(v); onInput(v); },
     });
     fader.el.id = 'fader-' + id;
+    // Strips without a knob keep the empty slot, so all faders line up.
+    if (knob) {
+      strip.querySelector('.strip-knob').append(
+        createKnob({ label: knob.label, value: knobValue, initial: knob.value, onInput: onKnob }).el);
+    }
     strip.append(fader.el);
     show(value);
     return { strip, fader };
@@ -128,10 +194,19 @@
     const strips = group.querySelector('.strips');
     for (const s of list) {
       const value = state.levels[s.id] ?? 0;
-      A.channel(s.id).setLevel(value);
+      const ch = A.channel(s.id);
+      const knobValue = s.knob ? (state.params[s.id] ?? s.knob.value) : 0;
+      if (s.knob) ch.setParam(s.knob.name, knobValue);
+      ch.setLevel(value);
       const { strip } = createStrip({
         ...s,
         value,
+        knobValue,
+        onKnob: (v) => {
+          state.params[s.id] = v;
+          ch.setParam(s.knob.name, v);
+          save();
+        },
         onInput: (v) => {
           state.levels[s.id] = v;
           A.channel(s.id).setLevel(v);

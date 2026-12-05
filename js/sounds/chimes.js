@@ -91,6 +91,7 @@ registerProcessor('chimes', ChimesProcessor);
     hint: 'Follow the wind',
     group: 'Weather',
     processor: 'chimes',
+    knob: { name: 'amount', label: 'Pitch', value: 0.5 },
     connect(ctx, node, out) {
       const dry = ctx.createGain();
       const wet = ctx.createGain();

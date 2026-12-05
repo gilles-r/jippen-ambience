@@ -101,7 +101,7 @@ p { margin: 0; }
 /* ───────────── Strip ───────────── */
 .strip {
   width: 96px; padding: 14px 8px 12px;
-  display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 10px;
+  display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: 10px;
 }
 .strip-head { text-align: center; }
 .strip-name { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -112,6 +112,29 @@ p { margin: 0; }
 }
 .strip.is-off .strip-value { color: var(--dim); }
 .strip-master { border-color: var(--accent); }
+
+/* ───────────── Knob ─────────────
+   --v (0..1) set by JS. 270° sweep from -135° (min) to +135° (max). */
+.strip-knob { min-height: 60px; display: grid; place-items: start center; }
+.knob-wrap { display: grid; justify-items: center; gap: 4px; }
+.knob {
+  --v: 0.5; --size: 38px;
+  position: relative; width: var(--size); height: var(--size); border-radius: 50%;
+  cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: conic-gradient(from -135deg, var(--accent) calc(var(--v) * 270deg), var(--line) 0 270deg, transparent 0);
+}
+.knob-cap {
+  position: absolute; inset: 4px; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--text);
+  rotate: calc(-135deg + var(--v) * 270deg);
+}
+.knob-cap::after { /* pointer line */
+  content: ''; position: absolute; left: 50%; top: 3px; width: 2px; height: 9px; translate: -50% 0; background: var(--accent);
+}
+.knob:hover .knob-cap, .is-dragging .knob-cap { border-color: var(--accent); }
+.knob:focus-visible { outline-offset: 2px; }
+.knob-label { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
+.is-dragging .knob-label { color: var(--accent); }
 
 /* ───────────── Fader ─────────────
    --v (0..1) is set by JS. The cap travels the track minus its own height. */

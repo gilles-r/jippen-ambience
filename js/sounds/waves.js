@@ -74,5 +74,5 @@ class WavesProcessor extends AmbientProcessor {
 registerProcessor('waves', WavesProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'waves', label: 'Waves', hint: 'Shore break', group: 'Nature', processor: 'waves' });
+  A.registerWorkletSound({ id: 'waves', label: 'Waves', hint: 'Shore break', group: 'Nature', processor: 'waves', knob: { name: 'amount', label: 'Size', value: 0.5 } });
 })();

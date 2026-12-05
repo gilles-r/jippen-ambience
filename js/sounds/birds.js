@@ -160,6 +160,7 @@ registerProcessor('birds', BirdsProcessor);
     hint: 'Forest at dawn',
     group: 'Nature',
     processor: 'birds',
+    knob: { name: 'amount', label: 'Density', value: 0.5 },
     connect(ctx, node, out) {
       // forest: a fair amount of reverb
       const dry = ctx.createGain();

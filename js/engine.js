@@ -201,7 +201,7 @@
           this.gain.gain.value = 0;
           this.gain.connect(master);
           this.voice = this.def.create(ctx, this.gain);
-          for (const [k, v] of Object.entries(this.params)) this.voice.setParam && this.voice.setParam(k, v);
+          for (const [k, v] of Object.entries(this.params)) this.voice.setParam && this.voice.setParam(k, v, true);
         }
         this.gain.gain.setTargetAtTime(toGain(this.level), t, SMOOTH);
       } else if (this.voice) {
@@ -237,9 +237,12 @@
       if (def.connect) extra = def.connect(ctx, node, out);
       else node.connect(out);
       return {
-        setParam(name, v) {
+        // immediate: on start (saved setting); otherwise glide, so turning a knob never clicks
+        setParam(name, v, immediate) {
           const p = node.parameters.get(name);
-          if (p) p.setTargetAtTime(v, ctx.currentTime, 0.1);
+          if (!p) return;
+          if (immediate) p.setValueAtTime(v, ctx.currentTime);
+          else p.setTargetAtTime(v, ctx.currentTime, 0.1);
         },
         stop() {
           node.port.postMessage('stop');

@@ -75,5 +75,5 @@ class ThunderProcessor extends AmbientProcessor {
 registerProcessor('thunder', ThunderProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'thunder', label: 'Thunder', hint: 'Distant, soft', group: 'Weather', processor: 'thunder' });
+  A.registerWorkletSound({ id: 'thunder', label: 'Thunder', hint: 'Distant, soft', group: 'Weather', processor: 'thunder', knob: { name: 'amount', label: 'Activity', value: 0.5 } });
 })();

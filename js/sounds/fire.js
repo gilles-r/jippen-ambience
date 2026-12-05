@@ -90,5 +90,5 @@ class FireProcessor extends AmbientProcessor {
 registerProcessor('fire', FireProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'fire', label: 'Fire', hint: 'Crackling logs', group: 'Nature', processor: 'fire' });
+  A.registerWorkletSound({ id: 'fire', label: 'Fire', hint: 'Crackling logs', group: 'Nature', processor: 'fire', knob: { name: 'amount', label: 'Size', value: 0.5 } });
 })();
