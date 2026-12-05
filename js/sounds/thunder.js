@@ -1,8 +1,9 @@
-/* Jippen Ambience · thunder (always soft: distant rolls, no cracks)
+/* Jippen Ambience · thunder (soft: distant rolls, no cracks)
    Every 15-70 s a storm event: 2-5 overlapping rolls of low-passed brown noise, each with a
-   slow rise and a long tail, an irregular rumble on top, drifting across the stereo field
-   as if it rolls over the sky. The first one comes a few seconds after the fader goes up.
-   Knob 'amount' = activity: how often, and a little closer (brighter) when higher. */
+   slow rise and a long tail, plus a deep sub layer. Two layers of irregular movement make it
+   rumble: a slow swell and a fast grumble. It drifts across the stereo field as if it rolls
+   over the sky. The first one comes a few seconds after the fader goes up.
+   Knob 'amount' = activity: how often, and a little closer (brighter, louder) when higher. */
 (function () {
   'use strict';
   const A = window.Ambience;
@@ -14,8 +15,12 @@ class ThunderProcessor extends AmbientProcessor {
   }
   constructor() {
     super();
-    this.ch = [0, 1].map(() => ({ n: new Brown(), lp: new Biquad('lp', 250, 0.6) }));
+    this.ch = [0, 1].map(() => ({
+      n: new Brown(), lp: new Biquad('lp', 250, 0.6),
+      sub: new Brown(), subLp: new Biquad('lp', 70, 0.7),
+    }));
     this.flutter = new Drift(0.12, 0.45);
+    this.grumble = new Drift(0.03, 0.1);
     this.events = [];
     this.next = rr(2, 5);
   }
@@ -33,7 +38,7 @@ class ThunderProcessor extends AmbientProcessor {
       t: 0, rolls, end,
       p0, p1: Math.min(0.95, Math.max(0.05, p0 + rr(-0.5, 0.5))),
       fc: rr(140, 260) * (1 + 0.8 * a),       // distance: darker = further away
-      amp: rr(0.6, 1) * (0.85 + 0.15 * a),
+      amp: rr(0.6, 1) * (0.75 + 0.45 * a),
     });
   }
   process(inputs, outputs, params) {
@@ -44,7 +49,7 @@ class ThunderProcessor extends AmbientProcessor {
       if (this.events.length < 2) this.newEvent(a);
       this.next = (70 - 55 * a) * rr(0.6, 1.4);
     }
-    const fl = 0.55 + 0.45 * this.flutter.tick();
+    const fl = (0.5 + 0.5 * this.flutter.tick()) * (0.55 + 0.45 * this.grumble.tick());
     let env = 0, fc = 200, gl = 0, gr = 0;
     for (let k = this.events.length - 1; k >= 0; k--) {
       const e = this.events[k];
@@ -61,13 +66,14 @@ class ThunderProcessor extends AmbientProcessor {
       gl += s * pl; gr += s * pr;
       if (s > env) { env = s; fc = e.fc; }
     }
-    const g = 1.25 * fl;   // soft cap: the loudest roll stays below steady sounds like pink noise
+    const g = 1.9 * fl;
     const cut = fc * (0.7 + 0.6 * Math.min(1, env));     // louder moments are a bit brighter
     this.ch[0].lp.set('lp', cut, 0.6);
     this.ch[1].lp.set('lp', cut, 0.6);
     for (let n = 0; n < L.length; n++) {
-      L[n] = this.ch[0].lp.run(this.ch[0].n.next()) * gl * g;
-      R[n] = this.ch[1].lp.run(this.ch[1].n.next()) * gr * g;
+      const c0 = this.ch[0], c1 = this.ch[1];
+      L[n] = (c0.lp.run(c0.n.next()) + c0.subLp.run(c0.sub.next()) * 1.4) * gl * g;
+      R[n] = (c1.lp.run(c1.n.next()) + c1.subLp.run(c1.sub.next()) * 1.4) * gr * g;
     }
     return this.alive;
   }
@@ -75,5 +81,5 @@ class ThunderProcessor extends AmbientProcessor {
 registerProcessor('thunder', ThunderProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'thunder', label: 'Thunder', hint: 'Distant, soft', group: 'Weather', processor: 'thunder', knob: { name: 'amount', label: 'Activity', value: 0.5 } });
+  A.registerWorkletSound({ id: 'thunder', label: 'Thunder', group: 'Weather', processor: 'thunder', knob: { name: 'amount', label: 'Activity', value: 0.5 } });
 })();

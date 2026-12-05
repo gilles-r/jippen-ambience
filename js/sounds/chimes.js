@@ -88,7 +88,7 @@ registerProcessor('chimes', ChimesProcessor);
   A.registerWorkletSound({
     id: 'chimes',
     label: 'Chimes',
-    hint: 'Follow the wind',
+   
     group: 'Weather',
     processor: 'chimes',
     knob: { name: 'amount', label: 'Pitch', value: 0.5 },

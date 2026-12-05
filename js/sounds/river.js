@@ -61,5 +61,5 @@ class RiverProcessor extends AmbientProcessor {
 registerProcessor('river', RiverProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'river', label: 'River', hint: 'Mountain brook', group: 'Nature', processor: 'river', knob: { name: 'amount', label: 'Flow', value: 0.5 } });
+  A.registerWorkletSound({ id: 'river', label: 'River', group: 'Nature', processor: 'river', knob: { name: 'amount', label: 'Flow', value: 0.5 } });
 })();

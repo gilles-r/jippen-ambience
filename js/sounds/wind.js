@@ -51,5 +51,5 @@ class WindProcessor extends AmbientProcessor {
 registerProcessor('wind', WindProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'wind', label: 'Wind', hint: 'Through the trees', group: 'Weather', processor: 'wind', knob: { name: 'amount', label: 'Gusts', value: 0.5 } });
+  A.registerWorkletSound({ id: 'wind', label: 'Wind', group: 'Weather', processor: 'wind', knob: { name: 'amount', label: 'Gusts', value: 0.5 } });
 })();

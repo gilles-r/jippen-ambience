@@ -144,18 +144,16 @@
   }
 
   /* ── Strip ─────────────────────────────────────────────── */
-  function createStrip({ id, label, hint, value, onInput, master, knob, knobValue, onKnob }) {
+  function createStrip({ id, label, value, onInput, master, knob, knobValue, onKnob }) {
     const strip = document.createElement('section');
     strip.className = 'strip frame' + (master ? ' strip-master' : '');
     strip.innerHTML = `
       <header class="strip-head">
         <h3 class="strip-name"></h3>
-        <p class="strip-hint dim"></p>
       </header>
       <div class="strip-knob"></div>
       <output class="strip-value" aria-hidden="true"></output>`;
     strip.querySelector('.strip-name').textContent = label;
-    strip.querySelector('.strip-hint').textContent = hint || '';
     const out = strip.querySelector('.strip-value');
     const show = (v) => { out.textContent = String(pct(v)).padStart(3, '0'); strip.classList.toggle('is-off', v === 0); };
 
@@ -223,12 +221,26 @@
   const { strip: masterStrip } = createStrip({
     id: 'master',
     label: 'Master',
-    hint: 'Output',
     value: state.master,
     master: true,
     onInput: (v) => { state.master = v; A.setMaster(v); save(); },
   });
   document.getElementById('master').append(masterStrip);
+
+  /* ── Theme toggle (same behaviour as jippen.be) ──────────── */
+  const root = document.documentElement;
+  const themeBtn = document.querySelector('[data-theme-toggle]');
+  function syncTheme() {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    themeBtn.textContent = '◐ ' + next;
+    themeBtn.setAttribute('aria-label', 'Switch to ' + next + ' mode');
+  }
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch { /* private mode */ }
+    syncTheme();
+  });
+  syncTheme();
 
   /* ── Transport ─────────────────────────────────────────── */
   const power = document.getElementById('power');

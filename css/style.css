@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    JIPPEN AMBIENCE · "Control Deck" theme (shared with jippen.be)
-   Dark = control deck (amber). Light = cassette futurism. Follows the OS.
+   Dark = control deck (amber). Light = cassette futurism. Follows the OS until the
+   header toggle is used; the choice is remembered (same as jippen.be).
    ═══════════════════════════════════════════════════════════════ */
 
 @font-face {
@@ -27,8 +28,14 @@
   --cap-h: 26px;
   color-scheme: dark;
 }
+:root[data-theme='light'] {
+  --bg: #e7e3d7; --panel: #f4f1e8; --line: #bdb7a8; --text: #26241f; --dim: #5f5b52;
+  --brand: #4b3f9e; --accent: #3354a6; --on-accent: #ffffff; --well: #dcd7c9;
+  color-scheme: light;
+}
+/* No-JS fallback: follow the OS */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #e7e3d7; --panel: #f4f1e8; --line: #bdb7a8; --text: #26241f; --dim: #5f5b52;
     --brand: #4b3f9e; --accent: #3354a6; --on-accent: #ffffff; --well: #dcd7c9;
     color-scheme: light;
@@ -74,6 +81,12 @@ p { margin: 0; }
 .brand span { font-weight: 400; letter-spacing: 0.14em; color: var(--dim); font-stretch: 87.5%; }
 .top .label { display: flex; align-items: center; gap: 8px; }
 
+.theme-toggle {
+  font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  background: none; color: var(--dim); border: 1px solid var(--line); padding: 6px 10px;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--text); }
+
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
 .is-playing .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 
@@ -105,7 +118,6 @@ p { margin: 0; }
 }
 .strip-head { text-align: center; }
 .strip-name { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.strip-hint { font-size: 10px; line-height: 1.4; min-height: 2.8em; margin-top: 4px; }
 .strip-value {
   font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent);
   padding: 2px 8px; background: var(--well); border: 1px solid var(--line); transition: color 0.2s;
@@ -179,7 +191,6 @@ p { margin: 0; }
   .board { gap: 24px; }
   .strips { gap: 8px; }
   .strip { width: 80px; padding-inline: 6px; }
-  .strip-hint { display: none; }
   .strip-value { font-size: 16px; }
   .fader { width: 56px; }
 }

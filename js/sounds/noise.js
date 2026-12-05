@@ -34,14 +34,14 @@ registerProcessor('noise', NoiseProcessor);
 `);
 
   const colors = [
-    ['white', 'White', 'Bright hiss'],
-    ['pink', 'Pink', 'Soft, balanced'],
-    ['brown', 'Brown', 'Deep rumble'],
+    ['white', 'White'],
+    ['pink', 'Pink'],
+    ['brown', 'Brown'],
   ];
 
-  for (const [id, label, hint] of colors) {
+  for (const [id, label] of colors) {
     A.registerWorkletSound({
-      id, label, hint,
+      id, label,
       group: 'Noise',
       processor: 'noise',
       options: { color: id },

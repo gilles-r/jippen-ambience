@@ -3,6 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+    // Apply the saved theme before first paint (no flash). Falls back to the OS setting.
+    // Same 'theme' key as jippen.be, so both follow one choice on the same domain.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <title>Jippen Ambience</title>
   <meta name="description" content="Mix rain, wind, fire and noise into your own ambience. Generated live in the browser.">
   <meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
@@ -15,6 +25,7 @@
 <body>
   <header class="top wrap">
     <h1 class="brand">JIPPEN <span>// Ambience</span></h1>
+    <button type="button" class="theme-toggle" data-theme-toggle>◐ theme</button>
     <p class="label" aria-live="polite"><span class="led" aria-hidden="true"></span><span id="status">Standby</span></p>
     <button id="power" class="power" type="button" aria-pressed="false">
       <span class="power-icon" aria-hidden="true"></span><span class="power-text">Start</span>

@@ -157,7 +157,7 @@ registerProcessor('birds', BirdsProcessor);
   A.registerWorkletSound({
     id: 'birds',
     label: 'Birds',
-    hint: 'Forest at dawn',
+   
     group: 'Nature',
     processor: 'birds',
     knob: { name: 'amount', label: 'Density', value: 0.5 },

@@ -61,5 +61,5 @@ class RainProcessor extends AmbientProcessor {
 registerProcessor('rain', RainProcessor);
 `);
 
-  A.registerWorkletSound({ id: 'rain', label: 'Rain', hint: 'Steady shower', group: 'Weather', processor: 'rain', knob: { name: 'amount', label: 'Intensity', value: 0.5 } });
+  A.registerWorkletSound({ id: 'rain', label: 'Rain', group: 'Weather', processor: 'rain', knob: { name: 'amount', label: 'Intensity', value: 0.5 } });
 })();
