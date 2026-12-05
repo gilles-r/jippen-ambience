@@ -177,8 +177,17 @@
       this.level = 0;
       this.params = {};
       this.voice = null;
-      this.gain = null;
+      this.gain = null;            // the fader level
+      this.driftGain = null;       // drift mode: slow level wander around the fader level
+      this.offsets = {};           // drift mode: offset per param, around the knob setting
+      this.nextDrift = 0;
       this.idleTimer = null;
+    }
+
+    // What a param actually gets: the knob setting, plus the drift offset when drifting.
+    paramValue(name) {
+      const v = this.params[name] + (drifting ? this.offsets[name] || 0 : 0);
+      return Math.min(1, Math.max(0, v));
     }
 
     setLevel(v) {
@@ -190,7 +199,7 @@
 
     setParam(name, v) {
       this.params[name] = v;
-      if (this.voice && this.voice.setParam) this.voice.setParam(name, v);
+      if (this.voice && this.voice.setParam) this.voice.setParam(name, this.paramValue(name));
     }
 
     apply() {
@@ -201,9 +210,11 @@
         if (!this.voice) {
           this.gain = ctx.createGain();
           this.gain.gain.value = 0;
-          this.gain.connect(master);
+          this.driftGain = ctx.createGain();
+          this.gain.connect(this.driftGain).connect(master);
+          this.nextDrift = 0;
           this.voice = this.def.create(ctx, this.gain);
-          for (const [k, v] of Object.entries(this.params)) this.voice.setParam && this.voice.setParam(k, v, true);
+          for (const k of Object.keys(this.params)) this.voice.setParam && this.voice.setParam(k, this.paramValue(k), true);
         }
         this.gain.gain.setTargetAtTime(toGain(this.level), t, SMOOTH);
       } else if (this.voice) {
@@ -217,10 +228,53 @@
       if (!this.voice || this.level > 0) return;
       this.voice.stop();
       this.gain.disconnect();
+      this.driftGain.disconnect();
       this.voice = null;
       this.gain = null;
+      this.driftGain = null;
+    }
+
+    // Drift mode, called about once a second: every 10-30 s pick a new level (-6..+2 dB,
+    // mostly dips so the mix never creeps louder) and new knob offsets (±0.15), and let the
+    // audio glide there over several seconds.
+    driftStep(now) {
+      if (!this.voice || now < this.nextDrift) return;
+      this.nextDrift = now + 10 + Math.random() * 20;
+      const db = -6 + Math.random() * 8;
+      this.driftGain.gain.setTargetAtTime(Math.pow(10, db / 20), ctx.currentTime, 3 + Math.random() * 5);
+      for (const k of Object.keys(this.params)) {
+        this.offsets[k] = (Math.random() * 2 - 1) * 0.15;
+        if (this.voice.setParam) this.voice.setParam(k, this.paramValue(k), false, 4 + Math.random() * 6);
+      }
+    }
+
+    driftReset() {
+      this.offsets = {};
+      this.nextDrift = 0;
+      if (!this.voice) return;
+      this.driftGain.gain.setTargetAtTime(1, ctx.currentTime, 1.5);
+      for (const k of Object.keys(this.params)) if (this.voice.setParam) this.voice.setParam(k, this.params[k], false, 1.5);
     }
   }
+
+  /* ── Drift mode ───────────────────────────────────────── */
+  let drifting = false;
+  let driftTimer = null;
+  A.isDrifting = () => drifting;
+  A.setDrift = (on) => {
+    drifting = !!on;
+    clearInterval(driftTimer);
+    if (drifting) {
+      // A slowed-down timer (locked phone) only means fewer, longer glides.
+      driftTimer = setInterval(() => {
+        if (!ready) return;
+        const now = performance.now() / 1000;
+        for (const ch of channels.values()) ch.driftStep(now);
+      }, 1000);
+    } else if (ready) {
+      for (const ch of channels.values()) ch.driftReset();
+    }
+  };
 
   /* Most sounds are one AudioWorkletNode (stereo out). This wraps the boilerplate:
        processor  name passed to registerProcessor
@@ -240,11 +294,11 @@
       else node.connect(out);
       return {
         // immediate: on start (saved setting); otherwise glide, so turning a knob never clicks
-        setParam(name, v, immediate) {
+        setParam(name, v, immediate, tau = 0.1) {
           const p = node.parameters.get(name);
           if (!p) return;
           if (immediate) p.setValueAtTime(v, ctx.currentTime);
-          else p.setTargetAtTime(v, ctx.currentTime, 0.1);
+          else p.setTargetAtTime(v, ctx.currentTime, tau);
         },
         stop() {
           node.port.postMessage('stop');

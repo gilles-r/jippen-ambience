@@ -9,7 +9,7 @@
   const STORE = 'jippen-ambience:v1';
 
   const saved = load();
-  const state = { master: saved.master ?? 0.8, levels: saved.levels || {}, params: saved.params || {} };
+  const state = { master: saved.master ?? 0.8, levels: saved.levels || {}, params: saved.params || {}, drift: !!saved.drift };
 
   function load() {
     try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
@@ -291,6 +291,18 @@
     syncTheme();
   });
   syncTheme();
+
+  /* ── Drift mode ────────────────────────────────────────── */
+  const driftBtn = document.querySelector('.drift-btn');
+  const showDrift = () => driftBtn.setAttribute('aria-pressed', String(state.drift));
+  driftBtn.addEventListener('click', () => {
+    state.drift = !state.drift;
+    A.setDrift(state.drift);
+    showDrift();
+    save();
+  });
+  A.setDrift(state.drift);
+  showDrift();
 
   /* ── Sleep timer ───────────────────────────────────────── */
   const sleepBox = document.getElementById('sleep');

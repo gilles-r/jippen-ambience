@@ -31,6 +31,7 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 - Knobs (one detail setting per sound, e.g. rain intensity): drag up/down, mouse wheel or the same keys; double-click resets.
 - Moving a fader while stopped starts playback. The last mix, knobs included, is remembered.
 - **Scenes**: click one to glide the mixer there (master volume stays). **+ Save mix** stores your own (same name overwrites); **Manage** to rename or delete.
+- **≈ Drift**: each sound's level and setting slowly wander around your mix (faders stay put). Off by default.
 - **◔ Sleep**: 15/30/60/90 minutes, fades out over the last minute and stops. Stop cancels it.
 - **◐** in the header switches light/dark (otherwise follows the system).
 

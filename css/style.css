@@ -90,7 +90,7 @@ p { margin: 0; }
 .sleep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sleep-options { display: inline-flex; gap: 4px; }
 .sleep-options[hidden] { display: none; }
-.sleep-btn[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+.sleep-btn[aria-pressed='true'], .drift-btn[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
 .is-playing .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
