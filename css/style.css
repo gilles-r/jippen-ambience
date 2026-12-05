@@ -1,0 +1,162 @@
+/* ═══════════════════════════════════════════════════════════════
+   JIPPEN AMBIENCE · "Control Deck" theme (shared with jippen.be)
+   Dark = control deck (amber). Light = cassette futurism. Follows the OS.
+   ═══════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'Martian Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  src: url(../fonts/martian-mono-latin.woff2) format('woff2-variations');
+}
+
+:root {
+  --bg: #0b0d0c;
+  --panel: #111513;
+  --line: #2a322e;
+  --text: #d9e2dc;
+  --dim: #8b978f;
+  --brand: #d9e2dc;
+  --accent: #ff9f1c;
+  --on-accent: #0b0d0c;
+  --well: #070908;
+  --font: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --fader-h: clamp(180px, 42vh, 340px);
+  --cap-h: 26px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #e7e3d7; --panel: #f4f1e8; --line: #bdb7a8; --text: #26241f; --dim: #5f5b52;
+    --brand: #4b3f9e; --accent: #3354a6; --on-accent: #ffffff; --well: #dcd7c9;
+    color-scheme: light;
+  }
+}
+
+/* ───────────── Base ───────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 15px; line-height: 1.65; font-stretch: 87.5%;
+}
+h1, h2, h3 { margin: 0; line-height: 1.1; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+::selection { background: var(--accent); color: var(--on-accent); }
+
+.wrap { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.dim { color: var(--dim); }
+
+/* Frame with corner ticks: the core motif */
+.frame { position: relative; border: 1px solid var(--line); background: var(--panel); }
+.frame::before, .frame::after {
+  content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--accent); pointer-events: none;
+}
+.frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+
+/* Labeled divider: "NOISE ───────── 3" */
+.divider { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.divider .rule { flex: 1; height: 1px; background: var(--accent); }
+.divider .count { color: var(--accent); font-weight: 600; }
+
+/* ───────────── Header / footer ───────────── */
+.top {
+  display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap;
+  padding: 18px 0; border-bottom: 1px solid var(--line);
+}
+.brand { font-size: 15px; font-weight: 800; letter-spacing: 0.3em; font-stretch: 112.5%; color: var(--brand); margin-right: auto; }
+.brand span { font-weight: 400; letter-spacing: 0.14em; color: var(--dim); font-stretch: 87.5%; }
+.top .label { display: flex; align-items: center; gap: 8px; }
+
+.led { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background 0.2s, box-shadow 0.2s; }
+.is-playing .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+.power {
+  display: inline-flex; align-items: center; gap: 10px; min-width: 112px; justify-content: center;
+  padding: 10px 16px; border: 1px solid var(--accent); color: var(--accent); background: none; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.power:hover, .power[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.power-icon { width: 0; height: 0; border-left: 9px solid currentColor; border-block: 6px solid transparent; }
+.power[aria-pressed='true'] .power-icon { width: 10px; height: 10px; border: 0; background: currentColor; }
+
+.foot {
+  display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between;
+  padding: 18px 0 28px; border-top: 1px solid var(--line); margin-top: 40px;
+}
+@media (hover: none) { .foot span:nth-child(-n+2) { display: none; } }
+
+/* ───────────── Deck ───────────── */
+.deck { flex: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding-top: 28px; }
+.board { flex: 1; display: flex; flex-wrap: wrap; gap: 32px; min-width: 0; }
+.group { min-width: 0; }
+.strips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ───────────── Strip ───────────── */
+.strip {
+  width: 96px; padding: 14px 8px 12px;
+  display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 10px;
+}
+.strip-head { text-align: center; }
+.strip-name { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.strip-hint { font-size: 10px; line-height: 1.4; min-height: 2.8em; margin-top: 4px; }
+.strip-value {
+  font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent);
+  padding: 2px 8px; background: var(--well); border: 1px solid var(--line); transition: color 0.2s;
+}
+.strip.is-off .strip-value { color: var(--dim); }
+.strip-master { border-color: var(--accent); }
+
+/* ───────────── Fader ─────────────
+   --v (0..1) is set by JS. The cap travels the track minus its own height. */
+.fader {
+  --v: 0;
+  position: relative; width: 64px; height: var(--fader-h);
+  cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.fader:focus-visible { outline-offset: 4px; }
+.fader-track {
+  position: absolute; inset: calc(var(--cap-h) / 2) 0; margin-inline: auto; width: 100%;
+  /* scale: a tick every 10% */
+  background:
+    linear-gradient(var(--well), var(--well)) center / 6px 100% no-repeat,
+    repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 10%) left / 10px 100% no-repeat,
+    repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 10%) right / 10px 100% no-repeat;
+}
+.fader-track::after { /* closes the top tick of the scale */
+  content: ''; position: absolute; inset: 0 0 auto; height: 1px;
+  background: linear-gradient(90deg, var(--line) 10px, transparent 10px calc(100% - 10px), var(--line) 0);
+}
+.fader-fill {
+  position: absolute; left: 50%; bottom: 0; width: 6px; translate: -50% 0;
+  height: calc(var(--v) * 100%); background: var(--accent); opacity: 0.85;
+}
+.fader-cap {
+  position: absolute; left: 50%; translate: -50% 0; width: 44px; height: var(--cap-h);
+  bottom: calc(var(--v) * (100% - var(--cap-h)));
+  background: var(--panel); border: 1px solid var(--text);
+  box-shadow: 0 2px 0 var(--well);
+}
+.fader-cap::after { /* center line on the cap */
+  content: ''; position: absolute; inset: 50% 6px auto; height: 2px; translate: 0 -50%; background: var(--accent);
+}
+.fader:hover .fader-cap, .fader.is-dragging .fader-cap { border-color: var(--accent); }
+.fader.is-off .fader-fill { opacity: 0; }
+
+/* ───────────── Small screens ───────────── */
+@media (max-width: 560px) {
+  :root { --fader-h: clamp(140px, 28vh, 220px); }
+  .deck { flex-direction: column; align-items: stretch; gap: 24px; padding-top: 20px; }
+  .board { gap: 24px; }
+  .strips { gap: 8px; }
+  .strip { width: 80px; padding-inline: 6px; }
+  .strip-hint { display: none; }
+  .strip-value { font-size: 16px; }
+  .fader { width: 56px; }
+}

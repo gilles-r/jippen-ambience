@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jippen Ambience</title>
+  <meta name="description" content="Mix rain, wind, fire and noise into your own ambience. Generated live in the browser.">
+  <meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e7e3d7" media="(prefers-color-scheme: light)">
+  <link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top wrap">
+    <h1 class="brand">JIPPEN <span>// Ambience</span></h1>
+    <p class="label" aria-live="polite"><span class="led" aria-hidden="true"></span><span id="status">Standby</span></p>
+    <button id="power" class="power" type="button" aria-pressed="false">
+      <span class="power-icon" aria-hidden="true"></span><span class="power-text">Start</span>
+    </button>
+  </header>
+
+  <main class="deck wrap">
+    <div id="board" class="board"></div>
+    <div class="group group-master">
+      <h2 class="divider label"><span class="name">Out</span><span class="rule"></span></h2>
+      <div id="master" class="strips"></div>
+    </div>
+  </main>
+
+  <footer class="foot wrap label">
+    <span>Space: start / stop</span>
+    <span>Arrows: fine-tune a fader</span>
+    <span>Generated live · no loops</span>
+  </footer>
+
+  <script src="js/engine.js"></script>
+  <script src="js/dsp.js"></script>
+  <script src="js/sounds/rain.js"></script>
+  <script src="js/sounds/thunder.js"></script>
+  <script src="js/sounds/wind.js"></script>
+  <script src="js/sounds/chimes.js"></script>
+  <script src="js/sounds/birds.js"></script>
+  <script src="js/sounds/river.js"></script>
+  <script src="js/sounds/waves.js"></script>
+  <script src="js/sounds/fire.js"></script>
+  <script src="js/sounds/noise.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
