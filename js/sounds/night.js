@@ -195,9 +195,9 @@ class CarsProcessor extends AmbientProcessor {
   newCar() {
     return {
       v: rr(21, 32),                                  // 75 .. 115 km/h
-      d0: rr(12, 35),                                 // distance from the road
+      d0: rr(6, 16),                                  // distance from the road
       x: -CAR_SPAN, dir: Math.random() < 0.5 ? 1 : -1,
-      level: rr(1.9, 2.5), g: 0,
+      level: rr(1.7, 2.2), g: 0,
       tire: new Pink(), rumble: new Brown(), ph: 0, f0: rr(70, 105),
       bp: new Biquad('bp', 800, 0.6), low: new Biquad('lp', 160, 0.7),
       spray: new Biquad('hp', 1600, 0.7), sprayBp: new Biquad('bp', 3200, 0.6), grain: new OnePole(6),
@@ -220,13 +220,13 @@ class CarsProcessor extends AmbientProcessor {
       const r = Math.hypot(c.x, c.d0);
       const near = c.d0 / r;                          // 1 at the closest point
       const edge = Math.min(1, (CAR_SPAN - Math.abs(c.x)) / 100);  // slow fade at the ends
-      const g0 = c.g, g1 = Math.min(1, Math.pow(12 / r, 0.8)) * c.level * edge;   // gentle distance curve: small dynamic range
+      const g0 = c.g, g1 = Math.min(1, Math.pow(8 / r, 0.8)) * c.level * edge;   // gentle distance curve: small dynamic range
       const dop = SOUND_SPEED / (SOUND_SPEED + c.v * c.x / r);     // >1 coming, <1 going
       c.bp.set('bp', 650 * dop * (0.7 + 0.6 * near), 0.6);
       c.spray.set('hp', 1600 * dop, 0.7); c.sprayBp.set('bp', 3200 * dop, 0.6);
       const cut = 700 + 10000 * Math.pow(near, 1.5); // far = muffled
       c.air[0].set('lp', cut, 0.6); c.air[1].set('lp', cut * 1.05, 0.6);
-      [c.gl, c.gr] = panGains(0.5 + 0.42 * c.dir * c.x / r);
+      [c.gl, c.gr] = panGains(0.5 + 0.46 * c.dir * c.x / r);
       const fe = c.f0 * dop;
       for (let n = 0; n < L.length; n++) {
         const g = g0 + (g1 - g0) * n / L.length;
