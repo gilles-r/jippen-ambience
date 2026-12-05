@@ -20,7 +20,7 @@
   --text: #d9e2dc;
   --dim: #8b978f;
   --brand: #d9e2dc;
-  --accent: #ff9f1c;
+  --accent: #8e82e0; /* Lab purple, same as jippen.be/lab */
   --on-accent: #0b0d0c;
   --well: #070908;
   --font: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -30,14 +30,14 @@
 }
 :root[data-theme='light'] {
   --bg: #e7e3d7; --panel: #f4f1e8; --line: #bdb7a8; --text: #26241f; --dim: #5f5b52;
-  --brand: #4b3f9e; --accent: #3354a6; --on-accent: #ffffff; --well: #dcd7c9;
+  --brand: #4b3f9e; --accent: #4b3f9e; --on-accent: #ffffff; --well: #dcd7c9;
   color-scheme: light;
 }
 /* No-JS fallback: follow the OS */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     --bg: #e7e3d7; --panel: #f4f1e8; --line: #bdb7a8; --text: #26241f; --dim: #5f5b52;
-    --brand: #4b3f9e; --accent: #3354a6; --on-accent: #ffffff; --well: #dcd7c9;
+    --brand: #4b3f9e; --accent: #4b3f9e; --on-accent: #ffffff; --well: #dcd7c9;
     color-scheme: light;
   }
 }
@@ -78,6 +78,8 @@ p { margin: 0; }
   padding: 18px 0; border-bottom: 1px solid var(--line);
 }
 .brand { font-size: 15px; font-weight: 800; letter-spacing: 0.3em; font-stretch: 112.5%; color: var(--brand); margin-right: auto; }
+.brand a { color: inherit; text-decoration: none; }
+.brand a:hover { color: var(--accent); }
 .brand span { font-weight: 400; letter-spacing: 0.14em; color: var(--dim); font-stretch: 87.5%; }
 .top .label { display: flex; align-items: center; gap: 8px; }
 
