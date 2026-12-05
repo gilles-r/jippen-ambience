@@ -24,6 +24,10 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 | `?out=stream` | The whole mix plays through an `<audio>` element |
 | `?out=direct` | Web Audio only (no background tricks), for comparison |
 
+## Offline / install
+
+Served over http(s), the app installs as an app (browser menu → Install / Add to Home Screen) and works offline: `sw.js` caches every file on the first visit and refreshes them in the background. When adding or renaming files, add them to `FILES` in `sw.js`; when removing or renaming, also bump `CACHE`.
+
 ## Controls
 
 - **Start / Stop** button, or **Space**.
@@ -45,5 +49,6 @@ Output mode for background playback, chosen with a URL parameter (the footer the
 | `js/ui.js` | Mixer strips, faders, knobs, keyboard, saved mix, theme toggle, mix API for scenes |
 | `js/scenes.js` | Built-in and own scenes (localStorage) |
 | `css/style.css` | Control-deck theme (dark/light follows the OS) |
+| `sw.js`, `manifest.webmanifest` | Offline cache and install info |
 | `fonts/` | Martian Mono (SIL Open Font License, see `OFL.txt`) |
 

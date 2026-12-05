@@ -20,6 +20,11 @@
   <link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ambience">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -66,5 +71,11 @@
   <script src="js/sounds/noise.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/scenes.js"></script>
+  <script>
+    // Offline + installable. Service workers need http(s): opening the file directly skips this.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker:', err));
+    }
+  </script>
 </body>
 </html>
