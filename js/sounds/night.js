@@ -1,8 +1,8 @@
 /* Jippen Ambience · night: crickets, frogs, owl
-   Crickets  several crickets, each chirping a few quick high pulses at its own pitch and
-             pace, plus a faint distant trill. Knob: density (how many).
-   Frogs     croaks: a buzzy pulse train through two resonances, at each frog's own pitch;
-             some frogs are small "peepers" with a rising whistle. Knob: density.
+   Crickets  1 to 4 crickets, each chirping a few quick high pulses at its own pitch and
+             pace; at higher density also a faint distant trill. Knob: density (how many).
+   Frogs     low croaks: a buzzy pulse train through two low resonances, at each frog's
+             own pitch, dull and slightly distant. Knob: density.
    Owl       soft low hoots ("hoo ... hoo-hoo-hoo") from one or two owls, now and then.
              Knob: activity (how often). Night reverb on frogs and owl. */
 (function () {
@@ -33,8 +33,8 @@ class CricketsProcessor extends AmbientProcessor {
   process(inputs, outputs, params) {
     const L = outputs[0][0], R = outputs[0][1];
     const a = params.amount[0];
-    const active = 2 + Math.round(7 * a);
-    const trillGain = 0.05 + 0.08 * a * this.fade.tick();
+    const active = 1 + Math.round(3 * a);           // 1 .. 4 crickets
+    const trillGain = 0.035 * a * a * this.fade.tick();   // no trill at the lowest setting
     L.fill(0); R.fill(0);
     const tr = this.trill;
     for (let n = 0; n < L.length; n++) {
@@ -73,16 +73,15 @@ class FrogsProcessor extends AmbientProcessor {
     for (let i = 0; i < 6; i++) this.frogs.push(this.newFrog(rr(0.3, 4)));
   }
   newFrog(wait) {
-    const peeper = Math.random() < 0.3;
     const dist = Math.random();
-    const pitch = rr(0.8, 1.25);
+    const pitch = rr(0.7, 1.0);
     const [gl, gr] = panGains(rr(0.1, 0.9));
     return {
-      peeper, wait, on: false, t: 0, dur: 0, ph: 0, pulsePh: 0,
-      rate: rr(18, 32), pitch,
-      f1: new Biquad('bp', 420 * pitch, 7), f2: new Biquad('bp', 1100 * pitch, 6),
-      lp: new OnePole(6000 - 3500 * dist),
-      gain: (peeper ? 0.28 : 0.55) * (1 - 0.6 * dist), gl, gr,
+      wait, on: false, t: 0, dur: 0, pulsePh: 0,
+      rate: rr(13, 22), pitch,
+      f1: new Biquad('bp', 300 * pitch, 7), f2: new Biquad('bp', 760 * pitch, 6),
+      lp: new OnePole(2600 - 1200 * dist),         // dull: no bright edge
+      gain: 0.75 * (1 - 0.5 * dist), gl, gr,
     };
   }
   process(inputs, outputs, params) {
@@ -97,25 +96,18 @@ class FrogsProcessor extends AmbientProcessor {
         f.wait -= BLOCK_DT;
         if (f.wait > 0) continue;
         f.on = true; f.t = 0;
-        f.dur = f.peeper ? rr(0.08, 0.14) : rr(0.18, 0.55);
+        f.dur = rr(0.22, 0.6);
       }
       for (let n = 0; n < L.length; n++) {
         f.t += 1 / SR;
         const x = f.t / f.dur;
         if (x >= 1) break;
         const env = Math.sin(Math.PI * Math.min(1, x * 1.3)) * (1 - x * 0.3);
-        let s;
-        if (f.peeper) {
-          // rising whistle, 2.4 -> 3.1 kHz
-          f.ph += TAU * (2400 + 700 * x) * f.pitch / SR;
-          s = Math.sin(f.ph) * env;
-        } else {
-          // buzzy croak: a pulse train through two resonances
-          f.pulsePh += f.rate / SR;
-          let imp = 0;
-          if (f.pulsePh >= 1) { f.pulsePh -= 1; imp = 1; }
-          s = (f.f1.run(imp) + f.f2.run(imp) * 0.6) * env * 110;
-        }
+        // buzzy croak: a pulse train through two resonances
+        f.pulsePh += f.rate / SR;
+        let imp = 0;
+        if (f.pulsePh >= 1) { f.pulsePh -= 1; imp = 1; }
+        let s = (f.f1.run(imp) + f.f2.run(imp) * 0.6) * env * 110;
         s = f.lp.run(s) * f.gain;
         L[n] += s * f.gl; R[n] += s * f.gr;
       }

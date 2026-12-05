@@ -147,7 +147,7 @@
 
   /* ── Lock screen / notification (Media Session) ───────── */
   function activeLabels() {
-    return [...channels.values()].filter((c) => c.level > 0).map((c) => c.def.label);
+    return [...channels.values()].filter((c) => c.active).map((c) => c.def.label);
   }
   let lastArtist = null;
   function updateMediaSession() {
@@ -175,6 +175,7 @@
     constructor(def) {
       this.def = def;
       this.level = 0;
+      this.muted = false;          // its group is collapsed: silent, but the fader keeps its level
       this.params = {};
       this.voice = null;
       this.gain = null;            // the fader level
@@ -190,11 +191,21 @@
       return Math.min(1, Math.max(0, v));
     }
 
+    // Audible: fader up and group open.
+    get active() { return this.level > 0 && !this.muted; }
+
     setLevel(v) {
-      const was = this.level > 0;
+      const was = this.active;
       this.level = Math.min(1, Math.max(0, v));
       if (ready) this.apply();
-      if (was !== this.level > 0) updateMediaSession();   // lock screen lists the sounds in the mix
+      if (was !== this.active) updateMediaSession();   // lock screen lists the sounds in the mix
+    }
+
+    setMuted(m) {
+      const was = this.active;
+      this.muted = !!m;
+      if (ready) this.apply();
+      if (was !== this.active) updateMediaSession();
     }
 
     setParam(name, v) {
@@ -204,7 +215,7 @@
 
     apply() {
       const t = ctx.currentTime;
-      if (this.level > 0) {
+      if (this.active) {
         clearTimeout(this.idleTimer);
         this.idleTimer = null;
         if (!this.voice) {
@@ -225,7 +236,7 @@
 
     teardown() {
       this.idleTimer = null;
-      if (!this.voice || this.level > 0) return;
+      if (!this.voice || this.active) return;
       this.voice.stop();
       this.gain.disconnect();
       this.driftGain.disconnect();

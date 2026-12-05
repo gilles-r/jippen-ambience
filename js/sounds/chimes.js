@@ -102,7 +102,10 @@ registerProcessor('chimes', ChimesProcessor);
       node.connect(space).connect(wet).connect(out);
       // follow the wind fader
       const windParam = node.parameters.get('wind');
-      const follow = () => windParam.setTargetAtTime(A.channel('wind').level, ctx.currentTime, 0.5);
+      const follow = () => {
+        const w = A.channel('wind');
+        windParam.setTargetAtTime(w.active ? w.level : 0, ctx.currentTime, 0.5);   // muted wind = no wind
+      };
       follow();
       const timer = setInterval(follow, 250);
       return { stop() { clearInterval(timer); dry.disconnect(); space.disconnect(); wet.disconnect(); } };

@@ -141,6 +141,18 @@ p { margin: 0; }
 .group { min-width: 0; }
 .strips { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Group heading = fold toggle. A closed group becomes a full-width line. */
+.group-toggle {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+}
+.group-toggle:hover { color: var(--text); }
+.group-toggle .caret { color: var(--accent); width: 1ch; font-size: 14px; line-height: 1; }
+.group.is-collapsed { flex-basis: 100%; }
+.strips[hidden] { display: none; }
+.group.is-collapsed .divider { margin-bottom: 0; }
+.group.is-collapsed .rule { opacity: 0.35; }
+
 /* ───────────── Strip ───────────── */
 .strip {
   width: 96px; padding: 14px 8px 12px;
@@ -236,6 +248,7 @@ p { margin: 0; }
   .board { gap: 24px; }
   .strips { gap: 8px; }
   .strip { width: 80px; padding-inline: 6px; }
+  .strip-name { letter-spacing: 0.06em; }
   .strip-value { font-size: 16px; }
   .fader { width: 56px; }
 }

@@ -3,7 +3,7 @@
    old version. A new version installs in the background and waits; the page then shows
    "New version available — tap to reload", and the user chooses when. */
 'use strict';
-const CACHE = 'jippen-ambience-1.1.0';
+const CACHE = 'jippen-ambience-1.2.0';
 const FILES = [
   './',
   './index.html',
@@ -24,7 +24,6 @@ const FILES = [
   './js/sounds/waves.js',
   './js/sounds/fire.js',
   './js/sounds/night.js',
-  './js/sounds/indoor.js',
   './js/sounds/scifi.js',
   './js/sounds/noise.js',
   './js/ui.js',

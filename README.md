@@ -41,7 +41,8 @@ Commit and push `main`; GitHub Pages updates within a minute or two. **With ever
 - Faders: drag or tap; **↑/↓** = 1 step, **PgUp/PgDn** = 10, **Home/End** = 0 / 100.
 - Knobs (one detail setting per sound, e.g. rain intensity): drag up/down, mouse wheel or the same keys; double-click resets.
 - Moving a fader while stopped starts playback. The last mix, knobs included, is remembered.
-- **Scenes**: click one to glide the mixer there (master volume stays). **+ Save mix** stores your own (same name overwrites); **Manage** to rename or delete.
+- **Groups**: click a group's name to fold it. A folded group is silent (its faders keep their positions); a scene that needs it opens it again.
+- **Scenes**: click one to glide the mixer there (master volume stays). **+ Save mix** stores what you hear (same name overwrites); **Manage** to rename or delete. **All to 0** pulls every sound fader down.
 - **≈ Drift**: each sound's level and setting slowly wander around your mix (faders stay put). Off by default.
 - **◔ Sleep**: 15/30/60/90 minutes, fades out over the last minute and stops. Stop cancels it.
 - **◐** in the header switches light/dark (otherwise follows the system).

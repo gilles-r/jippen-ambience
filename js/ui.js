@@ -9,7 +9,7 @@
   const STORE = 'jippen-ambience:v1';
 
   const saved = load();
-  const state = { master: saved.master ?? 0.8, levels: saved.levels || {}, params: saved.params || {}, drift: !!saved.drift };
+  const state = { master: saved.master ?? 0.8, levels: saved.levels || {}, params: saved.params || {}, drift: !!saved.drift, collapsed: saved.collapsed || {} };
 
   function load() {
     try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
@@ -196,12 +196,29 @@
     for (const fn of changeListeners) fn();
   };
 
+  // Groups fold open/closed from their heading. A closed group is silent (its sounds are
+  // muted, faders keep their positions) and is remembered between visits.
+  const groupCtl = {};               // name -> { ids, setCollapsed }
   for (const [name, list] of groups) {
     const group = document.createElement('div');
     group.className = 'group';
-    group.innerHTML = `<h2 class="divider label"><span class="name"></span><span class="rule"></span><span class="count">${list.length}</span></h2><div class="strips"></div>`;
+    group.innerHTML = `<h2 class="divider label"><button type="button" class="group-toggle"><span class="caret" aria-hidden="true"></span><span class="name"></span></button><span class="rule"></span><span class="count">${list.length}</span></h2><div class="strips"></div>`;
     group.querySelector('.name').textContent = name;
     const strips = group.querySelector('.strips');
+    strips.id = 'group-' + name.toLowerCase().replace(/[^a-z]+/g, '-');
+    const toggle = group.querySelector('.group-toggle');
+    toggle.setAttribute('aria-controls', strips.id);
+    const setCollapsed = (c) => {
+      group.classList.toggle('is-collapsed', c);
+      strips.hidden = c;
+      toggle.setAttribute('aria-expanded', String(!c));
+      toggle.title = c ? 'Open (sounds back on)' : 'Close (sounds off)';
+      group.querySelector('.caret').textContent = c ? '▸' : '▾';
+      for (const s of list) A.channel(s.id).setMuted(c);
+      if (c) state.collapsed[name] = true; else delete state.collapsed[name];
+    };
+    toggle.addEventListener('click', () => { setCollapsed(!group.classList.contains('is-collapsed')); save(); userChanged(); });
+    groupCtl[name] = { ids: list.map((s) => s.id), setCollapsed, isCollapsed: () => group.classList.contains('is-collapsed') };
     for (const s of list) {
       const value = state.levels[s.id] ?? 0;
       const ch = A.channel(s.id);
@@ -230,6 +247,7 @@
       strips.append(strip);
     }
     board.append(group);
+    setCollapsed(!!state.collapsed[name]);
   }
 
   /* ── Mix API for scenes ─────────────────────────────────
@@ -239,7 +257,7 @@
       const mix = { levels: {}, params: {} };
       for (const [id, c] of Object.entries(controls)) {
         const lv = c.fader.get();
-        if (lv > 0) mix.levels[id] = lv;
+        if (lv > 0 && !A.channel(id).muted) mix.levels[id] = lv;   // only what you hear
         if (c.knob) mix.params[id] = c.knob.get();
       }
       return mix;
@@ -247,6 +265,12 @@
     // Glide every fader and knob to the mix (sounds not in it go to 0, knobs not in it to default).
     applyMix(mix, ms = 1500) {
       cancelAnimationFrame(glide);
+      // A scene opens the groups it uses, so it's never silently half-muted.
+      let opened = false;
+      for (const g of Object.values(groupCtl)) {
+        if (g.isCollapsed() && g.ids.some((id) => (mix.levels[id] || 0) > 0)) { g.setCollapsed(false); opened = true; }
+      }
+      if (opened) save();
       const moves = [];
       for (const [id, c] of Object.entries(controls)) {
         moves.push([c.fader, c.fader.get(), mix.levels[id] ?? 0]);

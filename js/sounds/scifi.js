@@ -1,7 +1,7 @@
 /* Jippen Ambience · sci-fi & tonal: ship hum, reactor, static, singing bowl, drone
    Tonal sounds share a key with the chimes (C), so they sound good together.
    Ship hum  low engine tone (a few harmonics, slowly beating) plus air vents. Knob: pitch.
-   Reactor   deep drone that pulses, a faint electric whine and buzz. Knob: pulse (rate/depth).
+   Reactor   deep drone that pulses, with a soft electric buzz. Knob: pulse (rate/depth).
    Static    radio-band hiss that fades in and out, crackles, and now and then a faint
              whistle as if tuning. Knob: crackle.
    Bowl      singing bowl struck every 15-40 s; split overtones give the slow "wah-wah".
@@ -46,26 +46,22 @@ class ReactorProcessor extends AmbientProcessor {
   static get parameterDescriptors() { return AMOUNT_PARAM; }
   constructor() {
     super();
-    this.ph = 0; this.lfo = 0; this.whine = 0; this.buzz = 0;
-    this.buzzBp = [new Biquad('bp', 900, 3), new Biquad('bp', 1100, 3)];
-    this.whineF = new Drift(4, 12);
+    this.ph = 0; this.lfo = 0; this.buzz = 0;
+    this.buzzBp = [new Biquad('bp', 360, 3), new Biquad('bp', 420, 3)];   // low buzz, nothing high
   }
   process(inputs, outputs, params) {
     const L = outputs[0][0], R = outputs[0][1];
     const a = params.amount[0];
     const rate = 0.15 + 1.6 * a, depth = 0.25 + 0.55 * a;
-    const wf = 4200 + 1200 * this.whineF.tick();
     for (let n = 0; n < L.length; n++) {
       this.ph += TAU * 55 / SR;
       this.lfo += TAU * rate / SR;
-      this.whine += TAU * wf / SR;
       this.buzz += 120 / SR; if (this.buzz >= 1) this.buzz -= 1;
       const pulse = 1 - depth * (0.5 + 0.5 * Math.cos(this.lfo));
       const drone = (Math.sin(this.ph) + 0.35 * Math.sin(3 * this.ph) + 0.2 * Math.sin(2 * this.ph)) * pulse * 0.14;
-      const whine = Math.sin(this.whine) * 0.004;
       const sq = this.buzz < 0.5 ? 1 : -1;
-      L[n] = drone + whine + this.buzzBp[0].run(sq) * 0.03 * pulse;
-      R[n] = drone + whine * 0.7 + this.buzzBp[1].run(sq) * 0.03 * pulse;
+      L[n] = drone + this.buzzBp[0].run(sq) * 0.03 * pulse;
+      R[n] = drone + this.buzzBp[1].run(sq) * 0.03 * pulse;
     }
     return this.alive;
   }
