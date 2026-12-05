@@ -181,7 +181,7 @@ registerProcessor('owl', OwlProcessor);
 
 // A car on a road some distance away: it comes in from far, swells to a "woosh" while
 // passing (closest point), and fades out the other way. The road is wet: on top of the tyre
-// roar there is a bright, grainy hiss of water spray. A little engine hum underneath; the
+// roar there is a smooth hiss of water spray. A little engine hum underneath; the
 // doppler shift makes it all slide down slightly as it passes.
 const CAR_SPAN = 260;                                 // heard from 260 m away
 const SOUND_SPEED = 343;
@@ -200,7 +200,7 @@ class CarsProcessor extends AmbientProcessor {
       level: rr(1.7, 2.8), g: 0,
       tire: new Pink(), rumble: new Brown(), ph: 0, f0: rr(70, 105),
       bp: new Biquad('bp', 800, 0.6), low: new Biquad('lp', 160, 0.7),
-      spray: new Biquad('hp', 2200, 0.7), sprayBp: new Biquad('bp', 4500, 0.5), grain: new OnePole(40),
+      spray: new Biquad('hp', 1600, 0.7), sprayBp: new Biquad('bp', 3200, 0.6), grain: new OnePole(6),
       air: [new Biquad('lp', 2000, 0.6), new Biquad('lp', 2000, 0.6)], gl: 0.7, gr: 0.7,
     };
   }
@@ -223,7 +223,7 @@ class CarsProcessor extends AmbientProcessor {
       const g0 = c.g, g1 = Math.min(1, Math.pow(12 / r, 1.15)) * c.level * edge;
       const dop = SOUND_SPEED / (SOUND_SPEED + c.v * c.x / r);     // >1 coming, <1 going
       c.bp.set('bp', 650 * dop * (0.7 + 0.6 * near), 0.6);
-      c.spray.set('hp', 2200 * dop, 0.7); c.sprayBp.set('bp', 4500 * dop, 0.5);
+      c.spray.set('hp', 1600 * dop, 0.7); c.sprayBp.set('bp', 3200 * dop, 0.6);
       const cut = 700 + 10000 * Math.pow(near, 1.5); // far = muffled
       c.air[0].set('lp', cut, 0.6); c.air[1].set('lp', cut * 1.05, 0.6);
       [c.gl, c.gr] = panGains(0.5 + 0.42 * c.dir * c.x / r);
@@ -232,8 +232,8 @@ class CarsProcessor extends AmbientProcessor {
         const g = g0 + (g1 - g0) * n / L.length;
         c.ph += TAU * fe / SR;
         const engine = (Math.sin(c.ph) + 0.4 * Math.sin(2 * c.ph) + 0.2 * Math.sin(3 * c.ph)) * 0.02;
-        const grain = 1 + 12 * c.grain.run(rnd());    // spray comes in uneven bursts
-        const spray = c.sprayBp.run(c.spray.run(rnd())) * 0.35 * grain;
+        const swell = 1 + 10 * c.grain.run(rnd());    // spray swells gently, no crackle
+        const spray = c.sprayBp.run(c.spray.run(rnd())) * 0.38 * swell;
         const s = (c.bp.run(c.tire.next()) * 2.4 + c.low.run(c.rumble.next()) * 0.5 + spray + engine) * g;
         L[n] += c.air[0].run(s) * c.gl; R[n] += c.air[1].run(s) * c.gr;
       }
