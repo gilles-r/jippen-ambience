@@ -3,7 +3,7 @@
    old version. A new version installs in the background and waits; the page then shows
    "New version available — tap to reload", and the user chooses when. */
 'use strict';
-const CACHE = 'jippen-ambience-1.3.1';
+const CACHE = 'jippen-ambience-1.3.2';
 const FILES = [
   './',
   './index.html',
