@@ -1,5 +1,5 @@
 /* Jippen Ambience · mixer UI
-   Builds one strip per registered sound, grouped, plus the master strip.
+   Builds one strip per registered sound, grouped, plus the horizontal master bar.
    Faders: drag or tap (mouse/touch/pen), arrows = 1 step, PgUp/PgDn = 10, Home/End.
    Knobs (one detail setting per sound): drag up/down, wheel, same keys; double-click = default.
    The last mix (levels + knobs) is saved in localStorage (no autoplay on load: browsers block it anyway). */
@@ -38,13 +38,14 @@
   const clamp01 = (v) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
 
   /* ── Fader ─────────────────────────────────────────────── */
-  function createFader({ label, value, onInput }) {
+  // horizontal: the master bar (left = 0); sound faders are vertical.
+  function createFader({ label, value, onInput, horizontal = false }) {
     const el = document.createElement('div');
-    el.className = 'fader';
+    el.className = 'fader' + (horizontal ? ' fader-h' : '');
     el.tabIndex = 0;
     el.setAttribute('role', 'slider');
     el.setAttribute('aria-label', label);
-    el.setAttribute('aria-orientation', 'vertical');
+    el.setAttribute('aria-orientation', horizontal ? 'horizontal' : 'vertical');
     el.setAttribute('aria-valuemin', '0');
     el.setAttribute('aria-valuemax', '100');
     el.innerHTML = '<div class="fader-track"><div class="fader-fill"></div></div><div class="fader-cap"></div>';
@@ -64,10 +65,15 @@
       if (fire) onInput(v);
     }
 
-    // Value follows the pointer's height inside the track area.
+    // Value follows the pointer inside the track area (height, or width when horizontal).
     function fromPointer(e) {
       const r = el.getBoundingClientRect();
-      const pad = el.querySelector('.fader-cap').offsetHeight / 2;
+      const cap = el.querySelector('.fader-cap');
+      if (horizontal) {
+        const pad = cap.offsetWidth / 2;
+        return (e.clientX - r.left - pad) / (r.width - pad * 2);
+      }
+      const pad = cap.offsetHeight / 2;
       return 1 - (e.clientY - r.top - pad) / (r.height - pad * 2);
     }
     el.addEventListener('pointerdown', (e) => {
@@ -144,9 +150,9 @@
   }
 
   /* ── Strip ─────────────────────────────────────────────── */
-  function createStrip({ id, label, value, onInput, master, knob, knobValue, onKnob }) {
+  function createStrip({ id, label, value, onInput, knob, knobValue, onKnob }) {
     const strip = document.createElement('section');
-    strip.className = 'strip frame' + (master ? ' strip-master' : '');
+    strip.className = 'strip frame';
     strip.innerHTML = `
       <header class="strip-head">
         <h3 class="strip-name"></h3>
@@ -158,7 +164,7 @@
     const show = (v) => { out.textContent = String(pct(v)).padStart(3, '0'); strip.classList.toggle('is-off', v === 0); };
 
     const fader = createFader({
-      label: master ? 'Master volume' : label + ' level',
+      label: label + ' level',
       value,
       onInput: (v) => { show(v); onInput(v); },
     });
@@ -291,15 +297,19 @@
     ensurePlaying,
   };
 
+  /* ── Master bar (horizontal, under the header) ─────────── */
   A.setMaster(state.master);
-  const { strip: masterStrip } = createStrip({
-    id: 'master',
-    label: 'Master',
+  const masterOut = document.querySelector('.master-value');
+  const showMaster = (v) => { masterOut.textContent = String(pct(v)).padStart(3, '0'); masterOut.classList.toggle('is-off', v === 0); };
+  const masterFader = createFader({
+    label: 'Master volume',
     value: state.master,
-    master: true,
-    onInput: (v) => { state.master = v; A.setMaster(v); save(); },
+    horizontal: true,
+    onInput: (v) => { state.master = v; A.setMaster(v); showMaster(v); save(); },
   });
-  document.getElementById('master').append(masterStrip);
+  masterFader.el.id = 'fader-master';
+  document.getElementById('master').append(masterFader.el);
+  showMaster(state.master);
 
   /* ── Theme toggle (same behaviour as jippen.be) ──────────── */
   const root = document.documentElement;

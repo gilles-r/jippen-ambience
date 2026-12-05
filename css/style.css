@@ -115,6 +115,8 @@ p { margin: 0; }
 /* ───────────── Scenes ───────────── */
 .scenes { padding-top: 24px; }
 .scenes .divider { margin-bottom: 12px; }
+.scenes.is-collapsed .divider { margin-bottom: 0; }
+.scene-current { color: var(--text); text-transform: none; letter-spacing: 0.03em; }
 .scene-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .scene-own, .scene-confirm, .scene-form, .scene-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .scene-actions { margin-left: 6px; gap: 6px; }
@@ -167,7 +169,6 @@ p { margin: 0; }
   padding: 2px 8px; background: var(--well); border: 1px solid var(--line); transition: color 0.2s;
 }
 .strip.is-off .strip-value { color: var(--dim); }
-.strip-master { border-color: var(--accent); }
 
 /* ───────────── Knob ─────────────
    --v (0..1) set by JS. 270° sweep from -135° (min) to +135° (max). */
@@ -228,10 +229,35 @@ p { margin: 0; }
 .fader:hover .fader-cap, .fader.is-dragging .fader-cap { border-color: var(--accent); }
 .fader.is-off .fader-fill { opacity: 0; }
 
-/* Desktop: the master stays in view while scrolling through the sounds */
-@media (min-width: 561px) {
-  .group-master { position: sticky; top: 16px; }
+/* Horizontal fader (master bar): same parts, turned on its side. Vertical swipes still
+   scroll the page on touch screens. */
+.fader-h { width: 100%; height: 34px; cursor: ew-resize; touch-action: pan-y; }
+.fader-h .fader-track {
+  inset: 0 calc(var(--cap-h) / 2); width: auto; margin: 0;
+  background:
+    linear-gradient(var(--well), var(--well)) center / 100% 6px no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 10%) top / 100% 7px no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 10%) bottom / 100% 7px no-repeat;
 }
+.fader-h .fader-track::after { /* closes the last tick of the scale */
+  inset: 0 0 0 auto; width: 1px; height: auto;
+  background: linear-gradient(var(--line) 7px, transparent 7px calc(100% - 7px), var(--line) 0);
+}
+.fader-h .fader-fill { left: 0; bottom: auto; top: 50%; translate: 0 -50%; width: calc(var(--v) * 100%); height: 6px; }
+.fader-h .fader-cap {
+  left: calc(var(--v) * (100% - var(--cap-h))); bottom: auto; top: 50%; translate: 0 -50%;
+  width: var(--cap-h); height: 30px;
+}
+.fader-h .fader-cap::after { inset: 6px auto 6px 50%; width: 2px; height: auto; translate: -50% 0; }
+
+/* ───────────── Master bar ─────────────
+   Under the header; stays at the top while scrolling, so the volume is always in reach. */
+.master-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.master-inner { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
+.master-name { color: var(--text); font-weight: 600; }
+.master-fader { flex: 1; min-width: 0; }
+.master-value { font-size: 16px; }
+.master-value.is-off { color: var(--dim); }
 
 /* ───────────── Update bar ───────────── */
 .update-bar {
@@ -253,4 +279,8 @@ p { margin: 0; }
   .strip-name { letter-spacing: 0.06em; }
   .strip-value { font-size: 16px; }
   .fader { width: 56px; }
+  .fader-h { width: 100%; }
+  /* master bar: name, value and "All to 0" on one line, the fader full width below */
+  .master-inner { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 10px; padding: 8px 0; }
+  .master-fader { grid-column: 1 / -1; grid-row: 2; }
 }

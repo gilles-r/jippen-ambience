@@ -42,14 +42,19 @@
     </button>
   </header>
 
+  <div class="master-bar">
+    <div class="wrap master-inner">
+      <span class="label master-name">Master</span>
+      <div id="master" class="master-fader"></div>
+      <output class="strip-value master-value" aria-hidden="true"></output>
+      <span id="master-actions" class="master-actions"></span>
+    </div>
+  </div>
+
   <section id="scenes" class="scenes wrap" aria-label="Scenes"></section>
 
   <main class="deck wrap">
     <div id="board" class="board"></div>
-    <div class="group group-master">
-      <h2 class="divider label"><span class="name">Out</span><span class="rule"></span></h2>
-      <div id="master" class="strips"></div>
-    </div>
   </main>
 
   <button type="button" id="update-bar" class="update-bar" hidden>New version available — tap to reload</button>

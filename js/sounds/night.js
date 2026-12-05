@@ -4,7 +4,10 @@
    Frogs     low croaks: a buzzy pulse train through two low resonances, at each frog's
              own pitch, dull and slightly distant. Knob: density.
    Owl       soft low hoots ("hoo ... hoo-hoo-hoo") from one or two owls, now and then.
-             Knob: activity (how often). Night reverb on frogs and owl. */
+             Knob: activity (how often).
+   Cars      now and then a car passes on a road nearby: a slow "woosh" with a slight
+             doppler slide. Knob: frequency (one per minute .. every few seconds).
+   Night reverb on frogs, owl and cars. */
 (function () {
   'use strict';
   const A = window.Ambience;
@@ -175,6 +178,66 @@ class OwlProcessor extends AmbientProcessor {
   }
 }
 registerProcessor('owl', OwlProcessor);
+
+// A car on a road some distance away: it comes in from far, swells to a "woosh" while
+// passing (closest point), and fades out the other way. Tyre noise plus a little engine hum;
+// the doppler shift makes both slide down slightly as it passes.
+const CAR_SPAN = 260;                                 // heard from 260 m away
+const SOUND_SPEED = 343;
+class CarsProcessor extends AmbientProcessor {
+  static get parameterDescriptors() { return AMOUNT_PARAM; }
+  constructor() {
+    super();
+    this.cars = [];
+    this.wait = rr(1, 4);                             // the first one comes soon
+  }
+  newCar() {
+    return {
+      v: rr(14, 25),                                  // 50 .. 90 km/h
+      d0: rr(10, 45),                                 // distance from the road
+      x: -CAR_SPAN, dir: Math.random() < 0.5 ? 1 : -1,
+      level: rr(1.7, 2.8), g: 0,
+      tire: new Pink(), rumble: new Brown(), ph: 0, f0: rr(70, 105),
+      bp: new Biquad('bp', 800, 0.6), low: new Biquad('lp', 160, 0.7),
+      air: [new Biquad('lp', 2000, 0.6), new Biquad('lp', 2000, 0.6)], gl: 0.7, gr: 0.7,
+    };
+  }
+  process(inputs, outputs, params) {
+    const L = outputs[0][0], R = outputs[0][1];
+    const a = params.amount[0];
+    L.fill(0); R.fill(0);
+    this.wait -= BLOCK_DT;
+    if (this.wait <= 0) {
+      if (this.cars.length < 4) this.cars.push(this.newCar());
+      this.wait = 60 * Math.pow(0.1, a) * rr(0.4, 1.6);   // mean gap 60 s .. 6 s
+    }
+    for (let k = this.cars.length - 1; k >= 0; k--) {
+      const c = this.cars[k];
+      c.x += c.v * BLOCK_DT;
+      if (c.x > CAR_SPAN) { this.cars.splice(k, 1); continue; }
+      const r = Math.hypot(c.x, c.d0);
+      const near = c.d0 / r;                          // 1 at the closest point
+      const edge = Math.min(1, (CAR_SPAN - Math.abs(c.x)) / 40);   // no click at the ends
+      const g0 = c.g, g1 = Math.min(1, Math.pow(12 / r, 1.15)) * c.level * edge;
+      const dop = SOUND_SPEED / (SOUND_SPEED + c.v * c.x / r);     // >1 coming, <1 going
+      c.bp.set('bp', 650 * dop * (0.7 + 0.6 * near), 0.6);
+      const cut = 700 + 8000 * Math.pow(near, 1.5);  // far = muffled
+      c.air[0].set('lp', cut, 0.6); c.air[1].set('lp', cut * 1.05, 0.6);
+      [c.gl, c.gr] = panGains(0.5 + 0.42 * c.dir * c.x / r);
+      const fe = c.f0 * dop;
+      for (let n = 0; n < L.length; n++) {
+        const g = g0 + (g1 - g0) * n / L.length;
+        c.ph += TAU * fe / SR;
+        const engine = (Math.sin(c.ph) + 0.4 * Math.sin(2 * c.ph) + 0.2 * Math.sin(3 * c.ph)) * 0.02;
+        const s = (c.bp.run(c.tire.next()) * 2.4 + c.low.run(c.rumble.next()) * 0.5 + engine) * g;
+        L[n] += c.air[0].run(s) * c.gl; R[n] += c.air[1].run(s) * c.gr;
+      }
+      c.g = g1;
+    }
+    return this.alive;
+  }
+}
+registerProcessor('cars', CarsProcessor);
 `);
 
   // Night air: frogs and owls get some reverb.
@@ -192,4 +255,6 @@ registerProcessor('owl', OwlProcessor);
     knob: { name: 'amount', label: 'Density', value: 0.5 }, connect: withSpace(0.85, 0.35) });
   A.registerWorkletSound({ id: 'owl', label: 'Owl', group: 'Night', processor: 'owl',
     knob: { name: 'amount', label: 'Activity', value: 0.5 }, connect: withSpace(0.7, 0.6) });
+  A.registerWorkletSound({ id: 'cars', label: 'Cars', group: 'Night', processor: 'cars',
+    knob: { name: 'amount', label: 'Frequency', value: 0.5 }, connect: withSpace(0.85, 0.3) });
 })();

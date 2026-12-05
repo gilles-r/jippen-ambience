@@ -3,7 +3,8 @@
    faders and knobs there; the master volume stays where it is. The active scene stays lit
    until the mix is changed by hand.
    Own scenes: "+ Save mix" (same name = overwrite), "Manage" shows rename and delete.
-   "All to 0" pulls every sound fader down (knobs and master stay). */
+   "All to 0" (in the master bar) pulls every sound fader down (knobs and master stay).
+   The scenes row folds closed from its heading (only hides it; the sound doesn't change). */
 (function () {
   'use strict';
   const A = window.Ambience;
@@ -32,6 +33,7 @@
   const saved = load();
   let user = saved.user || [];
   let active = saved.active || null;
+  let collapsed = !!saved.collapsed;
   let managing = false;
   let form = null;        // null | { type: 'save' } | { type: 'rename', id }
   let confirmDelete = null;
@@ -40,7 +42,7 @@
     try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
   }
   function persist() {
-    try { localStorage.setItem(STORE, JSON.stringify({ user, active })); } catch { /* private mode */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ user, active, collapsed })); } catch { /* private mode */ }
   }
 
   const all = () => [...BUILT_IN, ...user];
@@ -137,8 +139,21 @@
   function render() {
     root.replaceChildren();
     const head = h('h2', 'divider label');
-    head.append(h('span', 'name', 'Scenes'), h('span', 'rule'), h('span', 'count', String(all().length)));
+    const toggle = button('group-toggle', '', () => { collapsed = !collapsed; persist(); render(); });
+    toggle.append(h('span', 'caret', collapsed ? '▸' : '▾'), h('span', 'name', 'Scenes'));
+    toggle.firstChild.setAttribute('aria-hidden', 'true');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-controls', 'scene-row');
+    toggle.title = collapsed ? 'Show scenes' : 'Hide scenes';
+    head.append(toggle);
+    // Folded: the active scene's name stays visible next to the heading.
+    const current = active && byId(active);
+    if (collapsed && current) head.append(h('span', 'scene-current', current.name));
+    head.append(h('span', 'rule'), h('span', 'count', String(all().length)));
+    root.classList.toggle('is-collapsed', collapsed);
+    if (collapsed) { root.append(head); return; }
     const row = h('div', 'scene-row');
+    row.id = 'scene-row';
 
     for (const scene of all()) {
       const own = user.includes(scene);
@@ -176,11 +191,12 @@
           managing = !managing; form = null; confirmDelete = null; render();
         }));
       }
-      actions.append(button('chip chip-dashed', 'All to 0', allToZero, 'Set all sound faders to 0'));
       row.append(actions);
     }
     root.append(head, row);
   }
 
   render();
+  document.getElementById('master-actions')
+    .append(button('chip chip-dashed', 'All to 0', allToZero, 'Set all sound faders to 0'));
 })();
