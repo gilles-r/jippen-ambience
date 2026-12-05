@@ -183,7 +183,7 @@ registerProcessor('owl', OwlProcessor);
 // passing (closest point), and fades out the other way. The road is wet: on top of the tyre
 // roar there is a smooth hiss of water spray. A little engine hum underneath; the
 // doppler shift makes it all slide down slightly as it passes.
-const CAR_SPAN = 260;                                 // heard from 260 m away
+const CAR_SPAN = 320;                                 // heard from 320 m away
 const SOUND_SPEED = 343;
 class CarsProcessor extends AmbientProcessor {
   static get parameterDescriptors() { return AMOUNT_PARAM; }
@@ -195,9 +195,9 @@ class CarsProcessor extends AmbientProcessor {
   newCar() {
     return {
       v: rr(21, 32),                                  // 75 .. 115 km/h
-      d0: rr(10, 45),                                 // distance from the road
+      d0: rr(12, 35),                                 // distance from the road
       x: -CAR_SPAN, dir: Math.random() < 0.5 ? 1 : -1,
-      level: rr(1.7, 2.8), g: 0,
+      level: rr(1.9, 2.5), g: 0,
       tire: new Pink(), rumble: new Brown(), ph: 0, f0: rr(70, 105),
       bp: new Biquad('bp', 800, 0.6), low: new Biquad('lp', 160, 0.7),
       spray: new Biquad('hp', 1600, 0.7), sprayBp: new Biquad('bp', 3200, 0.6), grain: new OnePole(6),
@@ -219,8 +219,8 @@ class CarsProcessor extends AmbientProcessor {
       if (c.x > CAR_SPAN) { this.cars.splice(k, 1); continue; }
       const r = Math.hypot(c.x, c.d0);
       const near = c.d0 / r;                          // 1 at the closest point
-      const edge = Math.min(1, (CAR_SPAN - Math.abs(c.x)) / 40);   // no click at the ends
-      const g0 = c.g, g1 = Math.min(1, Math.pow(12 / r, 1.15)) * c.level * edge;
+      const edge = Math.min(1, (CAR_SPAN - Math.abs(c.x)) / 100);  // slow fade at the ends
+      const g0 = c.g, g1 = Math.min(1, Math.pow(12 / r, 0.8)) * c.level * edge;   // gentle distance curve: small dynamic range
       const dop = SOUND_SPEED / (SOUND_SPEED + c.v * c.x / r);     // >1 coming, <1 going
       c.bp.set('bp', 650 * dop * (0.7 + 0.6 * near), 0.6);
       c.spray.set('hp', 1600 * dop, 0.7); c.sprayBp.set('bp', 3200 * dop, 0.6);
